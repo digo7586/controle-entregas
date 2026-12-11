@@ -65,7 +65,7 @@ img, svg { max-width: 100%; }
 }
 
 /* Hero verde (resumo / receber) */
-.hero, .total-receive {
+.hero, .card.total-receive {
   border-radius: 24px; color: var(--onhero);
   background: linear-gradient(135deg, var(--hero-from), var(--hero-to));
   box-shadow: 0 16px 36px rgba(5, 46, 33, 0.28);
