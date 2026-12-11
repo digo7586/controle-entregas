@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { DEFAULT_FUEL_PRICE, type DeliveryRecord, type FuelFill } from '../types';
 import { brl, fmtNum, formatDateBR, formatDateLong, newId, round2, todayISO } from '../lib/format';
 import { computeFuelStats } from '../lib/fuel';
-import { AccCard, DetailBox, DetailGrid, FuelIcon, PencilIcon, TrashIcon } from './ui';
+import { AccCard, ChevronIcon, DetailBox, DetailGrid, FuelIcon, PencilIcon, TrashIcon } from './ui';
 
 interface Props {
   fills: FuelFill[];
@@ -98,12 +98,14 @@ export default function Fuel({ fills, records, onSave, onDelete }: Props) {
 
   return (
     <section>
+      <div className="page-head"><div className="page-head-main">
       <h2 className="section-title">Combustível</h2>
       <p className="section-sub">
         Registre cada abastecimento com o km do painel (odômetro). Com dois
         abastecimentos o app já calcula o consumo do carro; a partir do
         terceiro, a estimativa fica confiável.
       </p>
+      </div></div>
 
       <div className="grid cards-4">
         <div className="card stat">
@@ -202,9 +204,10 @@ export default function Fuel({ fills, records, onSave, onDelete }: Props) {
 
       <h3 className="list-title">Abastecimentos</h3>
       {stats.fills.length === 0 ? (
-        <p className="empty-line">Nenhum abastecimento registrado ainda.</p>
+        <div className="card empty"><h3>Nenhum abastecimento ainda</h3><p>Registre o primeiro abastecimento no formulário acima para começar a medir o consumo.</p></div>
       ) : (
-        <ul className="record-list">
+        <>
+        <ul className="record-list mobile-only">
           {[...stats.fills].reverse().map((fill) => {
             const interval = intervalByFill.get(fill.id);
             return (
@@ -266,6 +269,65 @@ export default function Fuel({ fills, records, onSave, onDelete }: Props) {
             );
           })}
         </ul>
+
+        <div className="card table-card desktop-only">
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Data</th><th className="num">Litros</th><th className="num">Preço/L</th>
+                  <th className="num">Odômetro</th><th className="num">Consumo</th>
+                  <th className="num">Valor</th><th aria-label="Detalhes" />
+                </tr>
+              </thead>
+              <tbody>
+                {[...stats.fills].reverse().map((fill) => {
+                  const interval = intervalByFill.get(fill.id);
+                  const open = openId === fill.id;
+                  return (
+                    <Fragment key={fill.id}>
+                      <tr className="row-clickable" onClick={() => setOpenId(open ? null : fill.id)} aria-expanded={open}>
+                        <td><strong>{formatDateLong(fill.date)}</strong></td>
+                        <td className="num">{fmt(fill.liters, 2)} L</td>
+                        <td className="num">{brl(fill.pricePerLiter)}</td>
+                        <td className="num">{fill.odometer !== undefined ? `${fill.odometer.toLocaleString('pt-BR')} km` : '—'}</td>
+                        <td className="num">{interval ? `${fmt(interval.kmPerLiter)} km/L` : '—'}</td>
+                        <td className="num"><strong>{brl(fill.totalCost)}</strong></td>
+                        <td className="num"><span className="acc-chev" style={open ? { transform: 'rotate(180deg)' } : undefined}><ChevronIcon /></span></td>
+                      </tr>
+                      {open && (
+                        <tr key={`${fill.id}-detail`} className="detail-row">
+                          <td colSpan={7}>
+                            <DetailGrid>
+                              <DetailBox label="Valor total" strong>{brl(fill.totalCost)}</DetailBox>
+                              <DetailBox label="Litros">{fmt(fill.liters, 2)} L</DetailBox>
+                              <DetailBox label="Preço do litro">{brl(fill.pricePerLiter)}</DetailBox>
+                              <DetailBox label="Odômetro (painel)">{fill.odometer !== undefined ? `${fill.odometer.toLocaleString('pt-BR')} km` : '—'}</DetailBox>
+                              <DetailBox label="Trip desde o último">{fill.kmSinceLast !== undefined ? `${fmtNum(fill.kmSinceLast, 0)} km` : '—'}</DetailBox>
+                              {interval ? (
+                                <>
+                                  <DetailBox label="Km no intervalo">{fmt(interval.km, 0)} km em {interval.days} dia(s){interval.kmSource === 'registros' ? ' (km dos registros)' : ''}</DetailBox>
+                                  <DetailBox label="Consumo" strong>{fmt(interval.kmPerLiter)} km/L</DetailBox>
+                                </>
+                              ) : (
+                                <DetailBox label="Consumo">primeiro abastecimento — sai no próximo</DetailBox>
+                              )}
+                            </DetailGrid>
+                            <div className="acc-actions">
+                              <button className="btn acc-btn" onClick={() => startEdit(fill)}><PencilIcon /> Editar</button>
+                              <button className="btn acc-btn danger" onClick={() => { if (confirm('Excluir este abastecimento?')) void onDelete(fill.id); }}><TrashIcon /> Excluir</button>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        </>
       )}
     </section>
   );

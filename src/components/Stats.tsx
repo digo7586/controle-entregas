@@ -60,8 +60,12 @@ export default function Stats({ records, fuelFills, settings, onImport, onSaveSe
 
   return (
     <section>
-      <h2 className="section-title">Estatísticas</h2>
-      <p className="section-sub">{records.length} registros no total</p>
+      <div className="page-head"><div className="page-head-main">
+        <h2 className="section-title">Estatísticas</h2>
+        <p className="section-sub">{records.length} registros no total · desempenho e resultados</p>
+      </div></div>
+
+      <h3 className="list-title caps">Desempenho geral</h3>
 
       <MiniStats items={[
         { label: 'Total', value: brl(totalValue) },
@@ -82,7 +86,7 @@ export default function Stats({ records, fuelFills, settings, onImport, onSaveSe
         </div>
       </div>
 
-      <h3 className="list-title">Por transportadora</h3>
+      <h3 className="list-title caps">Comparação entre transportadoras</h3>
       <ul className="record-list">
         {(['imile', 'jt'] as Platform[]).map((p) => {
           const rs = records.filter((r) => r.platform === p);
@@ -122,9 +126,10 @@ export default function Stats({ records, fuelFills, settings, onImport, onSaveSe
         })}
       </ul>
 
+      <h3 className="list-title caps">Dados</h3>
       <div className="card">
-        <h3>Dados</h3>
-        <p className="hint">Backup JSON inclui registros e abastecimentos; o backup antigo do app atual também é aceito. CSV leva só os registros. Importar substitui itens com o mesmo id.</p>
+        <h3>Backup e transferência</h3>
+        <p className="hint"><strong>Exportar JSON</strong> salva registros e abastecimentos (backup completo). <strong>Exportar CSV</strong> leva só os registros, para abrir em planilha. <strong>Importar backup</strong> restaura um JSON/CSV — inclusive o backup antigo do app atual — substituindo itens com o mesmo id.</p>
         <div className="actions">
           <button className="btn" disabled={records.length === 0 && fuelFills.length === 0}
             onClick={() => download(`entregas-backup-${todayISO()}.json`, backupToJSON(records, fuelFills), 'application/json')}>
@@ -151,15 +156,20 @@ export default function Stats({ records, fuelFills, settings, onImport, onSaveSe
       </div>
 
       {user && (
+        <>
+        <h3 className="list-title caps">Conta</h3>
         <div className="card">
-          <h3>Conta</h3>
+          <h3>Sua conta</h3>
           <p className="row-line">
             <span>{user.nome ? `${user.nome} · ` : ''}{user.email}</span>
             <button className="btn small" onClick={() => void signOut()}>Sair</button>
           </p>
           <p className="hint">Seus dados estão salvos na nuvem e aparecem em qualquer aparelho com este login.</p>
         </div>
+        </>
       )}
+
+      <h3 className="list-title caps">Configurações</h3>
 
       <SettingsScreen
         key={JSON.stringify(settings)}

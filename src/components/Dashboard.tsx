@@ -139,6 +139,13 @@ export default function Dashboard({ records, marks, fuelFills, goRegister }: Pro
 
   return (
     <section>
+      <div className="page-head">
+        <div className="page-head-main">
+          <h2 className="section-title">Início</h2>
+          <p className="section-sub">Resumo operacional e financeiro das suas entregas</p>
+        </div>
+        <button className="btn primary" onClick={goRegister}>+ Registrar entregas</button>
+      </div>
       <label className="period-select">
         <span className="sr-only">Período</span>
         <select value={period} onChange={(e) => setPeriod(e.target.value as PeriodFilter)}>
@@ -149,6 +156,7 @@ export default function Dashboard({ records, marks, fuelFills, goRegister }: Pro
         </select>
       </label>
 
+      <div className="kpi-grid">
       <SummaryCard
         icon={<DollarIcon />} label="HOJE" records={todayRecords} fuelStats={fuelStats}
         sub={`${todayRecords.reduce((s, r) => s + r.packages, 0).toLocaleString('pt-BR')} pacotes`}
@@ -165,23 +173,28 @@ export default function Dashboard({ records, marks, fuelFills, goRegister }: Pro
         icon={<TrendIcon />} label="TOTAL GERAL" records={periodRecords} fuelStats={fuelStats}
         sub={`${periodRecords.reduce((s, r) => s + r.packages, 0).toLocaleString('pt-BR')} pacotes${period === 'all' ? '' : ` · ${periodLabel.toLowerCase()}`}`}
       />
+      </div>
 
       <div className="grid cards-2 platform-cards">
         {(['imile', 'jt'] as Platform[]).map((p) => {
           const rs = periodRecords.filter((r) => r.platform === p);
           const t = totalsToReceive(groups, p);
           return (
-            <div key={p} className="card platform-card">
-              <strong className={`platform-name platform-${p}`}>{PLATFORM_LABEL[p]}</strong>
-              <span className="summary-sub">A receber{t.hasFuel ? ` · líquido${t.fuelEstimated ? ' (estimativa)' : ''}` : ''}</span>
+            <div key={p} className={`card platform-card platform-${p}`}>
+              <div className="platform-head">
+                <strong className={`platform-name platform-${p}`}>{PLATFORM_LABEL[p]}</strong>
+                <span className={`badge platform-${p}`}>A receber</span>
+              </div>
+              <span className="summary-sub">{t.hasFuel ? `Líquido${t.fuelEstimated ? ' (estimativa)' : ''}` : 'Total a receber'}</span>
               <strong className="platform-value">{brl(t.net)}</strong>
-              <span className="summary-sub">
-                {rs.reduce((s, r) => s + r.packages, 0).toLocaleString('pt-BR')} pacotes
-              </span>
-              <span className="summary-sub">Bônus: {brl(sumBonus(rs))}</span>
               {t.hasFuel && (
                 <span className="summary-sub">bruto {brl(t.gross)} − combustível {brl(t.fuel)}</span>
               )}
+              <div className="platform-meta">
+                <div><span>Pacotes</span><strong>{rs.reduce((s, r) => s + r.packages, 0).toLocaleString('pt-BR')}</strong></div>
+                <div><span>Bônus</span><strong>{brl(sumBonus(rs))}</strong></div>
+                <div><span>Registros</span><strong>{rs.length}</strong></div>
+              </div>
             </div>
           );
         })}
@@ -205,6 +218,7 @@ export default function Dashboard({ records, marks, fuelFills, goRegister }: Pro
 
       <div className="card chart-card">
         <h3>Lucro{dayHasFuel ? ` líquido${dayEstimated ? ' (estimativa)' : ''}` : ''} — Últimos 7 dias</h3>
+        <p className="chart-legend"><i aria-hidden /> Lucro por dia (R$)</p>
         <div className="chart-wrap">
           <div className="chart-axis" aria-hidden>
             {axisSteps.map((v) => <span key={v}>R${v.toLocaleString('pt-BR')}</span>)}
@@ -215,6 +229,7 @@ export default function Dashboard({ records, marks, fuelFills, goRegister }: Pro
                 <div className="chart-track">
                   <div
                     className="chart-bar"
+                    title={`${day.slice(8, 10)}/${day.slice(5, 7)}: ${brl(dayNet[i])}`}
                     style={{ height: `${Math.max(dayNet[i] > 0 ? 2 : 0, (dayNet[i] / axisMax) * 100)}%` }}
                   />
                 </div>
