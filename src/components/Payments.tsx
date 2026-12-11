@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { PLATFORM_LABEL, type DeliveryRecord, type FuelFill, type PaymentMarks, type Platform } from '../types';
-import { brl, formatDateBR, formatDateLong } from '../lib/format';
+import { brl, formatDateBR, formatDateLong, quinzenaLabel } from '../lib/format';
 import { groupPayments, totalsToReceive } from '../lib/payments';
 import { computeFuelStats } from '../lib/fuel';
 import { AccCard, DetailBox, DetailGrid, PlatformSeal } from './ui';
@@ -71,7 +71,7 @@ export default function Payments({ records, fuelFills, marks, onTogglePaid }: Pr
                   <PlatformSeal platform={g.platform} />
                   <span className="acc-main">
                     <strong className="acc-title wrap">
-                      {formatDateLong(g.periodStart)} a {formatDateLong(g.periodEnd)}
+                      {quinzenaLabel(g.periodStart)}
                     </strong>
                     <span className="acc-sub">
                       {PLATFORM_LABEL[g.platform]} · {g.packages.toLocaleString('pt-BR')} pacotes · vence {formatDateLong(g.dueDate)}
@@ -88,6 +88,7 @@ export default function Payments({ records, fuelFills, marks, onTogglePaid }: Pr
             >
               <DetailGrid>
                 <DetailBox label="Empresa">{PLATFORM_LABEL[g.platform]}</DetailBox>
+                <DetailBox label="Período">{formatDateLong(g.periodStart)} a {formatDateLong(g.periodEnd)}</DetailBox>
                 <DetailBox label="Vencimento">{formatDateBR(g.dueDate)}</DetailBox>
                 <DetailBox label="Pacotes">{g.packages.toLocaleString('pt-BR')}</DetailBox>
                 <DetailBox label="Registros">{g.records.length}</DetailBox>

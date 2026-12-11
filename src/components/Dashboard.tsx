@@ -3,7 +3,7 @@ import {
   PLATFORM_LABEL, sumBonus,
   type DeliveryRecord, type FuelFill, type PaymentMarks, type Platform,
 } from '../types';
-import { addDays, brl, parseISO, round2, todayISO, weekStart } from '../lib/format';
+import { addDays, brl, parseISO, quinzenaLabel, round2, todayISO, weekStart } from '../lib/format';
 import { groupPayments, periodOf, totalsToReceive, type PaymentGroup } from '../lib/payments';
 import { computeFuelStats, dayFuelCost, netWithFuel, type FuelStats } from '../lib/fuel';
 import { SvgIcon } from './ui';
@@ -64,18 +64,14 @@ function SummaryCard({ icon, label, records, sub, fuelStats }: {
   );
 }
 
-const MONTHS_SHORT = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
 const MONTHS_LONG = [
   'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
   'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
 ];
 
-/** '2026-12-01'..'2026-12-15' -> '01–15 DEZ 2026' (faixa do antigo). */
+/** Quinzena -> '1° DEZ 2026' / '2° DEZ 2026' (faixa de próximos pagamentos). */
 function periodBandLabel(g: PaymentGroup): string {
-  const s = parseISO(g.periodStart);
-  const e = parseISO(g.periodEnd);
-  const dd = (d: Date) => String(d.getDate()).padStart(2, '0');
-  return `${dd(s)}–${dd(e)} ${MONTHS_SHORT[s.getMonth()]} ${s.getFullYear()}`;
+  return quinzenaLabel(g.periodStart).toUpperCase();
 }
 
 /** '2027-01-25' -> '25 de janeiro de 2027'. */
@@ -108,13 +104,7 @@ export default function Dashboard({ records, marks, fuelFills, goRegister }: Pro
   const todayRecords = records.filter((r) => r.date === today);
   const weekRecords = records.filter((r) => r.date >= week && r.date <= addDays(week, 6));
   const quinzenaRecords = records.filter((r) => r.date >= quinzena.start && r.date <= quinzena.end);
-  const quinzenaLabel = (() => {
-    const s = parseISO(quinzena.start);
-    const e = parseISO(quinzena.end);
-    const dd = (d: Date) => String(d.getDate()).padStart(2, '0');
-    const mon = MONTHS_LONG[s.getMonth()];
-    return `${dd(s)}–${dd(e)} ${mon[0].toUpperCase()}${mon.slice(1)} ${s.getFullYear()}`;
-  })();
+  const quinzenaAtualLabel = quinzenaLabel(quinzena.start);
 
   // Próximo pagamento de cada transportadora (quinzena aberta que vence antes).
   const nextPayments = (['imile', 'jt'] as Platform[])
@@ -169,7 +159,7 @@ export default function Dashboard({ records, marks, fuelFills, goRegister }: Pro
       />
       <SummaryCard
         icon={<BoxIcon />} label="QUINZENA ATUAL" records={quinzenaRecords} fuelStats={fuelStats}
-        sub={quinzenaLabel}
+        sub={quinzenaAtualLabel}
       />
       <SummaryCard
         icon={<TrendIcon />} label="TOTAL GERAL" records={periodRecords} fuelStats={fuelStats}

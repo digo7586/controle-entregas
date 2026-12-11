@@ -29,6 +29,15 @@ export const formatDateLong = (iso: string): string =>
     .replace(/ de /g, ' ')
     .replace(/\./g, '');
 
+/** '2026-12-01' (início da quinzena) -> '1° Dez 2026'; dia 16 -> '2° Dez 2026'. */
+export const quinzenaLabel = (periodStart: string): string => {
+  const d = parseISO(periodStart);
+  const mon = d
+    .toLocaleDateString('pt-BR', { month: 'short' })
+    .replace(/\./g, '');
+  return `${d.getDate() <= 15 ? '1' : '2'}° ${mon[0].toUpperCase()}${mon.slice(1)} ${d.getFullYear()}`;
+};
+
 /** Número pt-BR com casas fixas (km, litros). */
 export const fmtNum = (v: number, digits = 1): string =>
   v.toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
