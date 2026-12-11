@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { PLATFORM_LABEL, type DeliveryRecord, type Platform, type Settings } from '../types';
+import { bonusAmountOf, PLATFORM_LABEL, type DeliveryRecord, type Platform, type Settings } from '../types';
 import { brl, fmtNum, newId, round2, todayISO } from '../lib/format';
 import { DetailBox, DetailGrid } from './ui';
 
@@ -17,7 +17,7 @@ export default function RecordForm({ settings, editing, onSave, onCancelEdit }: 
   const [packages, setPackages] = useState(editing?.packages.toString() ?? '');
   const [km, setKm] = useState(editing?.km?.toString() ?? '');
   const [fuelCost, setFuelCost] = useState(editing?.fuelCost?.toString() ?? '');
-  const [bonusOn, setBonusOn] = useState(Boolean(editing?.jtBonusAmount));
+  const [bonusOn, setBonusOn] = useState(editing ? bonusAmountOf(editing) > 0 : false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -27,9 +27,15 @@ export default function RecordForm({ settings, editing, onSave, onCancelEdit }: 
   const delivered = packages === '' ? 0 : Number(packages);
   const fuel = fuelCost === '' ? 0 : Number(fuelCost.replace(',', '.'));
 
+  // Registro antigo com bônus (qualquer transportadora/valor) mantém o valor
+  // ao editar; bônus novo segue a regra J&T das Configurações.
+  const existingBonus = editing && editing.platform === platform ? bonusAmountOf(editing) : 0;
   const bonusEligible =
-    platform === 'jt' && out !== undefined && out >= settings.bonusMinPackagesOut && delivered === out && out > 0;
-  const bonusAmount = bonusEligible && bonusOn ? settings.bonusAmount : 0;
+    existingBonus > 0 ||
+    (platform === 'jt' && out !== undefined && out >= settings.bonusMinPackagesOut && delivered === out && out > 0);
+  const bonusAmount = bonusEligible && bonusOn
+    ? (existingBonus > 0 ? existingBonus : settings.bonusAmount)
+    : 0;
   const packagesValue = round2(delivered * rate);
   const gross = round2(packagesValue + bonusAmount);
   const net = round2(gross - fuel);
@@ -53,7 +59,7 @@ export default function RecordForm({ settings, editing, onSave, onCancelEdit }: 
         packages: delivered,
         pricePerPackage: rate,
         packagesValue,
-        bonus: bonusAmount > 0 ? 1 : 0,
+        bonus: bonusAmount,
         grossEarning: gross,
       };
       if (out !== undefined) record.packagesOut = out;
@@ -121,7 +127,9 @@ export default function RecordForm({ settings, editing, onSave, onCancelEdit }: 
         {bonusEligible && (
           <label className="check">
             <input type="checkbox" checked={bonusOn} onChange={(e) => setBonusOn(e.target.checked)} />
-            Adicionar bônus de {brl(settings.bonusAmount)} (saiu {settings.bonusMinPackagesOut}+ e entregou todos)
+            {existingBonus > 0
+              ? `Manter bônus de ${brl(existingBonus)}`
+              : `Adicionar bônus de ${brl(settings.bonusAmount)} (saiu ${settings.bonusMinPackagesOut}+ e entregou todos)`}
           </label>
         )}
 

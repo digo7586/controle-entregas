@@ -20,9 +20,9 @@ export interface DeliveryRecord {
   packagesOut?: number; // saíram
   pricePerPackage: number;
   packagesValue: number; // packages * pricePerPackage
-  bonus: number; // 0 ou 1 no formato antigo (bônus aplicado?)
-  grossEarning: number; // packagesValue + (jtBonusAmount ?? 0)
-  jtBonusAmount?: number; // valor do bônus aplicado, quando houve
+  bonus: number; // valor do bônus em R$ (formato antigo: 0, 20, 50, 70…)
+  grossEarning: number; // packagesValue + bônus
+  jtBonusAmount?: number; // valor do bônus aplicado, quando houve (espelho de bonus)
   km?: number; // novo: km rodados no dia
   fuelCost?: number; // novo: combustível gasto no dia (R$)
 }
@@ -43,6 +43,20 @@ export const DEFAULT_SETTINGS: Settings = {
 export type PaymentMarks = Record<string, { paidAt: string }>;
 
 export const netEarning = (r: DeliveryRecord): number => r.grossEarning - (r.fuelCost ?? 0);
+
+/**
+ * Valor do bônus do registro (R$). No backup antigo `bonus` já é o valor
+ * (20/50/70) e `jtBonusAmount` quase nunca existe; registros já gravados
+ * no banco perderam o valor (bonus virou 0/1), mas ele é recuperável por
+ * bruto − valor dos pacotes. Vale a maior fonte conhecida.
+ */
+export const bonusAmountOf = (r: DeliveryRecord): number => {
+  const diff = Math.round((r.grossEarning - r.packagesValue) * 100) / 100;
+  return Math.max(r.jtBonusAmount ?? 0, r.bonus > 1 ? r.bonus : 0, diff > 0 ? diff : 0);
+};
+
+export const sumBonus = (records: DeliveryRecord[]): number =>
+  Math.round(records.reduce((s, r) => s + bonusAmountOf(r), 0) * 100) / 100;
 
 /**
  * Abastecimento de combustível.

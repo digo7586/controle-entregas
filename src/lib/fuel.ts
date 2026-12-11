@@ -1,4 +1,4 @@
-import type { DeliveryRecord, FuelFill } from '../types';
+import type { DeliveryRecord, FuelFill } from '../types.ts';
 import { addDays, parseISO, round2 } from './format.ts';
 
 /**
@@ -141,12 +141,14 @@ export interface DayFuelCost {
  * Custo de combustível de um dia (todos os registros daquela data juntos,
  * para não contar duas vezes quando há iMile e J&T no mesmo dia).
  * Prioridade: valor manual lançado no registro > km do dia × custo/km >
- * custo médio diário dos abastecimentos.
+ * custo médio diário dos abastecimentos. Sem intervalos entre
+ * abastecimentos ainda não há estimativa (decisão do dono: esperar os
+ * dados reais em vez de chutar um consumo médio).
  */
 export function dayFuelCost(dayRecords: DeliveryRecord[], stats: FuelStats): DayFuelCost {
-  const manual = dayRecords.reduce((s, r) => s + (r.fuelCost ?? 0), 0);
+  const manual = dayRecords.reduce((sum, r) => sum + (r.fuelCost ?? 0), 0);
   if (manual > 0) return { cost: round2(manual), estimated: false, source: 'manual' };
-  const km = dayRecords.reduce((s, r) => s + (r.km ?? 0), 0);
+  const km = dayRecords.reduce((sum, r) => sum + (r.km ?? 0), 0);
   if (km > 0 && stats.costPerKm) {
     return { cost: round2(km * stats.costPerKm), estimated: true, source: 'km' };
   }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { DeliveryRecord, FuelFill, Platform } from '../types';
+import { sumBonus, type DeliveryRecord, type FuelFill, type Platform } from '../types';
 import { brl, round2 } from '../lib/format';
 import { computeFuelStats } from '../lib/fuel';
 import { MiniStats } from './ui';
@@ -23,7 +23,7 @@ export default function History({ records, fuelFills, onEdit, onDelete }: Props)
     .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
   const totalPackages = filtered.reduce((s, r) => s + r.packages, 0);
   const totalValue = round2(filtered.reduce((s, r) => s + r.grossEarning, 0));
-  const totalBonus = round2(filtered.reduce((s, r) => s + (r.jtBonusAmount ?? 0), 0));
+  const totalBonus = sumBonus(filtered);
 
   return (
     <section>

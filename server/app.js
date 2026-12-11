@@ -30,6 +30,14 @@ function parseRecord(r) {
     if (!isNum(r[f]) || r[f] < 0) throw new Error(`Campo ${f} inválido no registro ${r.id}.`);
   }
   const opt = (f) => (r[f] === undefined || r[f] === null ? null : isNum(r[f]) && r[f] >= 0 ? r[f] : (() => { throw new Error(`Campo ${f} inválido no registro ${r.id}.`); })());
+  // No backup antigo `bonus` é o VALOR em R$ (20/50/70), não 0/1. O valor
+  // vai para bonus_valor; `bonus` no banco continua sendo a flag 0/1.
+  const diff = Math.round((r.grossEarning - r.packagesValue) * 100) / 100;
+  const bonusAmount = Math.max(
+    opt('jtBonusAmount') ?? 0,
+    isNum(r.bonus) && r.bonus > 1 ? r.bonus : 0,
+    diff > 0 ? diff : 0,
+  );
   return {
     id: r.id,
     date: r.date,
@@ -38,8 +46,8 @@ function parseRecord(r) {
     packagesOut: opt('packagesOut') === null ? null : Math.round(r.packagesOut),
     pricePerPackage: r.pricePerPackage,
     packagesValue: r.packagesValue,
-    bonus: r.bonus ? 1 : 0,
-    jtBonusAmount: opt('jtBonusAmount'),
+    bonus: bonusAmount > 0 ? 1 : 0,
+    jtBonusAmount: bonusAmount > 0 ? bonusAmount : null,
     grossEarning: r.grossEarning,
     km: opt('km'),
     fuelCost: opt('fuelCost'),
@@ -65,20 +73,26 @@ function parseFuelFill(f) {
   };
 }
 
-const rowToRecord = (row) => ({
-  id: row.id,
-  date: row.data,
-  platform: row.plataforma,
-  packages: Number(row.pacotes),
-  ...(row.pacotes_saidos !== null ? { packagesOut: Number(row.pacotes_saidos) } : {}),
-  pricePerPackage: num(row.preco_pacote),
-  packagesValue: num(row.valor_pacotes),
-  bonus: Number(row.bonus),
-  ...(row.bonus_valor !== null ? { jtBonusAmount: num(row.bonus_valor) } : {}),
-  grossEarning: num(row.bruto),
-  ...(row.km !== null ? { km: num(row.km) } : {}),
-  ...(row.combustivel !== null ? { fuelCost: num(row.combustivel) } : {}),
-});
+const rowToRecord = (row) => {
+  // Registros importados antes da correção têm bonus=1 e bonus_valor NULL:
+  // o valor do bônus é recuperável por bruto − valor dos pacotes.
+  const diff = Math.round((num(row.bruto) - num(row.valor_pacotes)) * 100) / 100;
+  const bonusAmount = Math.max(num(row.bonus_valor) ?? 0, diff > 0 ? diff : 0);
+  return {
+    id: row.id,
+    date: row.data,
+    platform: row.plataforma,
+    packages: Number(row.pacotes),
+    ...(row.pacotes_saidos !== null ? { packagesOut: Number(row.pacotes_saidos) } : {}),
+    pricePerPackage: num(row.preco_pacote),
+    packagesValue: num(row.valor_pacotes),
+    bonus: bonusAmount,
+    ...(bonusAmount > 0 ? { jtBonusAmount: bonusAmount } : {}),
+    grossEarning: num(row.bruto),
+    ...(row.km !== null ? { km: num(row.km) } : {}),
+    ...(row.combustivel !== null ? { fuelCost: num(row.combustivel) } : {}),
+  };
+};
 
 const rowToFuelFill = (row) => ({
   id: row.id,
@@ -335,4 +349,4 @@ export function createApp() {
   return app;
 }
 
-export { dbConfigured };
+export { dbConfigured, parseRecord, rowToRecord };

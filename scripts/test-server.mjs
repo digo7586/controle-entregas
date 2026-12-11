@@ -10,7 +10,7 @@ delete process.env.DB_HOST;
 delete process.env.DB_USER;
 delete process.env.DB_NAME;
 
-const { createApp } = await import('../server/app.js');
+const { createApp, parseRecord, rowToRecord } = await import('../server/app.js');
 const { verifyGoogleCredential } = await import('../server/auth.js');
 
 let failures = 0;
@@ -38,6 +38,16 @@ try {
 } catch (err) {
   check('verifyGoogleCredential sem credencial (400)', err.status === 400);
 }
+
+
+// Unidade: bônus do backup antigo é o VALOR em R$, não 0/1
+const parsedOld = parseRecord({ id: 'a', date: '2026-12-06', platform: 'imile', packages: 115, packagesOut: 115, pricePerPackage: 2.2, packagesValue: 253, bonus: 50, grossEarning: 303, jtBonusAmount: 0 });
+check('parseRecord guarda valor do bônus antigo (50)', parsedOld.jtBonusAmount === 50 && parsedOld.bonus === 1);
+const parsedNoBonus = parseRecord({ id: 'c', date: '2026-12-10', platform: 'imile', packages: 128, pricePerPackage: 2.2, packagesValue: 281.6, bonus: 0, grossEarning: 281.6 });
+check('parseRecord sem bônus -> null', parsedNoBonus.jtBonusAmount === null && parsedNoBonus.bonus === 0);
+// Linha legada no banco (bonus=1, bonus_valor NULL): valor sai de bruto - pacotes
+const legacyRow = rowToRecord({ id: 'x', data: '2026-11-01', plataforma: 'jt', pacotes: 106, pacotes_saidos: 110, preco_pacote: '2.30', valor_pacotes: '243.80', bonus: 1, bonus_valor: null, bruto: '293.80', km: null, combustivel: null });
+check('rowToRecord legado recupera bônus de 50', legacyRow.bonus === 50 && legacyRow.jtBonusAmount === 50);
 
 const server = createApp().listen(0);
 const base = `http://127.0.0.1:${server.address().port}`;

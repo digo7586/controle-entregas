@@ -1,4 +1,4 @@
-import { PLATFORM_LABEL, type DeliveryRecord } from '../types';
+import { bonusAmountOf, PLATFORM_LABEL, type DeliveryRecord } from '../types';
 import { brl, fmtNum, formatDateLong, round2 } from '../lib/format';
 import { dayFuelCost, type FuelStats } from '../lib/fuel';
 import { AccCard, DetailBox, DetailGrid, PencilIcon, PlatformSeal, TrashIcon } from './ui';
@@ -32,7 +32,7 @@ export default function RecordCard({ record: r, all, fuelStats, open, onToggle, 
   onEdit: (record: DeliveryRecord) => void;
   onDelete: (id: string) => Promise<void>;
 }) {
-  const bonus = r.jtBonusAmount ?? 0;
+  const bonus = bonusAmountOf(r);
   const fuel = recordFuel(r, all, fuelStats);
   const out = r.packagesOut;
   const notDelivered = out !== undefined ? Math.max(0, out - r.packages) : undefined;

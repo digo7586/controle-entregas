@@ -368,3 +368,126 @@ li.record:not(.card):last-child { border-bottom: 0; padding-bottom: 0; }
 }
 
 .acc-title.wrap { white-space: normal; overflow: visible; }
+
+/* ===== Tamanhos do app antigo, pele Meu Bolso (2026-12-11) ===== */
+html { font-size: 15px; }
+body { font-size: 0.95rem; line-height: 1.4; }
+.app-header { padding: 14px 14px 2px; gap: 10px; }
+.app-logo { width: 38px; height: 38px; border-radius: 12px; }
+.app-header h1 { font-size: 1.18rem; }
+.app-header p { font-size: 0.82rem; }
+.app-main { padding: 12px 14px 96px; }
+.card { border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+.grid { gap: 10px; margin-bottom: 12px; }
+h2, h3 { margin-bottom: 8px; font-size: 1rem; }
+.section-title { font-size: 1.35rem; margin-bottom: 2px; }
+.section-sub { font-size: 0.85rem; margin-bottom: 12px; }
+.list-title { margin: 14px 0 8px; font-size: 0.95rem; }
+.list-title.caps { font-size: 0.78rem; letter-spacing: 0.07em; color: var(--muted); }
+.hero, .card.total-receive { border-radius: 18px; padding: 16px; margin-bottom: 12px; }
+.hero-value, .total-receive strong { font-size: 1.85rem; }
+.hero-label, .total-receive > span:first-child { font-size: 0.72rem; }
+.hero-sub, .total-receive-sub { font-size: 0.82rem; }
+.stat-label { font-size: 0.75rem; }
+.stat-value { font-size: clamp(0.95rem, 4.4vw, 1.25rem); }
+.stat-sub { font-size: 0.78rem; }
+.btn { padding: 9px 15px; border-radius: 12px; font-size: 0.92rem; }
+.btn.small { padding: 6px 11px; font-size: 0.82rem; }
+.segmented { border-radius: 13px; }
+.segmented.filters { margin-bottom: 10px; }
+.seg { padding: 8px 6px; font-size: 0.9rem; border-radius: 10px; }
+form label { font-size: 0.86rem; margin-bottom: 10px; gap: 5px; }
+legend { font-size: 0.86rem; }
+form input[type='date'], form input[type='number'], form input:not([type]) {
+  padding: 10px 11px; border-radius: 12px; font-size: 0.95rem;
+}
+.hint { font-size: 0.82rem; }
+.mini-stat { padding: 11px 10px; }
+.mini-label { font-size: 0.66rem; }
+.mini-value { font-size: clamp(0.8rem, 3.9vw, 1.05rem); }
+.acc-card { margin-bottom: 9px; }
+.acc-head { gap: 10px; padding: 11px 12px; }
+.acc-title { font-size: 0.95rem; white-space: normal; overflow: visible; text-overflow: clip; }
+.acc-sub { font-size: 0.8rem; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+.acc-value { font-size: 0.98rem; }
+.seal { min-width: 48px; height: 48px; border-radius: 13px; font-size: 0.84rem; }
+.bonus-seal { padding: 5px 8px; font-size: 0.78rem; border-radius: 10px; }
+.detail-grid { gap: 8px; }
+.detail-box { padding: 9px 11px; border-radius: 12px; }
+.detail-label { font-size: 0.63rem; }
+.detail-value { font-size: 0.9rem; }
+.acc-btn { padding: 10px 8px; border-radius: 12px; font-size: 0.9rem; }
+.tab { padding: 7px 1px 6px; font-size: 0.6rem; }
+.tab svg { width: 20px; height: 20px; }
+.badge { font-size: 0.72rem; padding: 2px 9px; }
+.rules { font-size: 0.8rem; }
+.empty { padding: 30px 16px; }
+.login-card h1 { font-size: 1.3rem; }
+
+/* Início igual ao antigo */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+.period-select { display: block; margin-bottom: 12px; }
+.period-select select {
+  width: 100%; padding: 11px 12px; border: 1px solid var(--line);
+  border-radius: 13px; background: var(--card); color: var(--ink);
+  font: inherit; font-size: 0.92rem; appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235a6d62' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; background-size: 18px;
+}
+.summary-card { display: flex; align-items: center; gap: 13px; padding: 13px 14px; }
+.summary-icon {
+  flex: none; display: grid; place-items: center;
+  width: 42px; height: 42px; border-radius: 13px;
+  background: var(--mint); color: var(--green-2);
+}
+.summary-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.summary-label {
+  color: var(--muted); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.07em;
+}
+.summary-value {
+  font-size: 1.28rem; font-weight: 800; letter-spacing: -0.02em;
+  line-height: 1.15; white-space: nowrap;
+}
+.summary-sub { color: var(--muted); font-size: 0.8rem; overflow-wrap: anywhere; }
+.platform-cards { align-items: stretch; }
+.platform-card { display: flex; flex-direction: column; gap: 2px; padding: 13px 14px; }
+.platform-name { font-size: 0.95rem; font-weight: 800; }
+.platform-name.platform-imile { color: var(--imile); }
+.platform-name.platform-jt { color: var(--jt); }
+.platform-value {
+  font-size: 1.22rem; font-weight: 800; letter-spacing: -0.02em;
+  white-space: nowrap; margin: 2px 0;
+}
+.pay-band {
+  display: flex; align-items: center; gap: 12px; color: #fff;
+  border-radius: 15px; padding: 13px 15px; margin-bottom: 10px;
+  box-shadow: var(--shadow);
+}
+.pay-band.platform-imile { background: linear-gradient(135deg, #17b26a, var(--green-2)); }
+.pay-band.platform-jt { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+.pay-band-icon { flex: none; display: grid; place-items: center; opacity: 0.95; }
+.pay-band-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.pay-band-main strong { font-size: 0.78rem; letter-spacing: 0.04em; overflow-wrap: anywhere; }
+.pay-band-main span { font-size: 0.82rem; opacity: 0.92; overflow-wrap: anywhere; }
+.pay-band-value { flex: none; font-size: 1.12rem; font-weight: 800; white-space: nowrap; }
+
+/* Gráfico com eixo R$ (antigo) */
+.chart-card h3 { font-size: 0.98rem; }
+.chart-wrap { display: flex; gap: 8px; }
+.chart-axis {
+  flex: none; display: flex; flex-direction: column; justify-content: space-between;
+  height: 150px; padding-bottom: 20px; text-align: right;
+  color: var(--muted); font-size: 0.68rem; white-space: nowrap;
+}
+.chart { flex: 1 1 auto; height: auto; padding-top: 0; gap: 6px; }
+.chart-col { justify-content: flex-end; }
+.chart-track {
+  flex: none; width: 100%; height: 150px;
+  display: flex; align-items: flex-end; justify-content: center;
+  border-bottom: 1px solid var(--line);
+}
+.chart-bar { width: 62%; max-width: 44px; border-radius: 6px 6px 0 0; }
+.chart-label { font-size: 0.68rem; padding-top: 3px; }

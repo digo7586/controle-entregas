@@ -9,7 +9,8 @@
     "start": "node server/index.js",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test:server": "node scripts/test-server.mjs"
+    "test:server": "node scripts/test-server.mjs",
+    "test:bonus": "node scripts/test-bonus.mjs"
   },
   "dependencies": {
     "express": "^5.3.0",

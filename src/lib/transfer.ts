@@ -51,9 +51,14 @@ export function normalizeRecord(raw: Record<string, unknown>): DeliveryRecord | 
   }
   const pricePerPackage = num(raw.pricePerPackage) ?? 0;
   const packagesValue = round2(num(raw.packagesValue) ?? packages * pricePerPackage);
-  const jtBonusAmount = num(raw.jtBonusAmount);
-  const bonus = num(raw.bonus) ?? (jtBonusAmount ? 1 : 0);
-  const grossEarning = round2(num(raw.grossEarning) ?? packagesValue + (jtBonusAmount ?? 0));
+  // No backup antigo `bonus` é o VALOR em R$ (20/50/70), não 0/1, e
+  // jtBonusAmount quase nunca existe. O valor também sai de bruto − pacotes.
+  const rawBonus = num(raw.bonus) ?? 0;
+  const rawGross = num(raw.grossEarning);
+  const diff = rawGross !== undefined ? round2(rawGross - packagesValue) : 0;
+  const bonusAmount = Math.max(num(raw.jtBonusAmount) ?? 0, rawBonus > 1 ? rawBonus : 0, diff > 0 ? diff : 0);
+  const bonus = bonusAmount;
+  const grossEarning = round2(rawGross ?? packagesValue + bonusAmount);
   const record: DeliveryRecord = {
     id: String(raw.id || newId()),
     date,
@@ -66,7 +71,7 @@ export function normalizeRecord(raw: Record<string, unknown>): DeliveryRecord | 
   };
   const packagesOut = num(raw.packagesOut);
   if (packagesOut !== undefined) record.packagesOut = packagesOut;
-  if (jtBonusAmount !== undefined) record.jtBonusAmount = jtBonusAmount;
+  if (bonusAmount > 0) record.jtBonusAmount = bonusAmount;
   const km = num(raw.km);
   if (km !== undefined) record.km = km;
   const fuelCost = num(raw.fuelCost);

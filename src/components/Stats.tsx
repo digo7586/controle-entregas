@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { PLATFORM_LABEL, type DeliveryRecord, type FuelFill, type Platform, type Settings } from '../types';
+import { PLATFORM_LABEL, sumBonus, type DeliveryRecord, type FuelFill, type Platform, type Settings } from '../types';
 import { brl, round2, todayISO } from '../lib/format';
 import {
   backupToJSON, download, parseImportCSV, parseImportJSON, recordsToCSV,
@@ -29,7 +29,7 @@ export default function Stats({ records, fuelFills, settings, onImport, onSaveSe
   const fuelStats = computeFuelStats(fuelFills, records);
   const { net: totalNet, estimated: netEstimated, hasFuel } = netWithFuel(records, fuelStats);
   const totalKm = round2(records.reduce((s, r) => s + (r.km ?? 0), 0));
-  const totalBonus = round2(records.reduce((s, r) => s + (r.jtBonusAmount ?? 0), 0));
+  const totalBonus = sumBonus(records);
 
   async function handleFile(file: File) {
     try {
@@ -87,7 +87,7 @@ export default function Stats({ records, fuelFills, settings, onImport, onSaveSe
         {(['imile', 'jt'] as Platform[]).map((p) => {
           const rs = records.filter((r) => r.platform === p);
           const gross = round2(rs.reduce((sum, r) => sum + r.grossEarning, 0));
-          const bonus = round2(rs.reduce((sum, r) => sum + (r.jtBonusAmount ?? 0), 0));
+          const bonus = sumBonus(rs);
           const packages = rs.reduce((sum, r) => sum + r.packages, 0);
           const net = netWithFuel(rs, fuelStats);
           return (
