@@ -141,6 +141,11 @@ export function createApp() {
   const app = express();
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '5mb' })); // backup importado pode ser grande
+  // Dados nunca em cache (navegador/SW/proxy): lista velha depois de importar.
+  app.use('/api', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
 
   // ---- health (sem auth) ----
   app.get('/api/health', async (_req, res) => {
@@ -311,9 +316,19 @@ export function createApp() {
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));
 
   // ---- front (dist/) com fallback SPA ----
-  app.use(express.static(DIST, { index: false, maxAge: '1h' }));
+  app.use(express.static(DIST, {
+    index: false,
+    maxAge: '1h',
+    setHeaders(res, filePath) {
+      // SW e HTML sempre frescos, senão o celular fica preso na versão velha.
+      if (filePath.endsWith('sw.js') || filePath.endsWith('index.html')) {
+        res.setHeader('Cache-Control', 'no-cache');
+      }
+    },
+  }));
   app.use((req, res, next) => {
     if (req.method !== 'GET') return next();
+    res.setHeader('Cache-Control', 'no-cache');
     res.sendFile(path.join(DIST, 'index.html'));
   });
 

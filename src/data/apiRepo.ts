@@ -13,18 +13,25 @@ const TIMEOUT_MS = 90_000; // Render/Railway grátis dormem: 1ª chamada pode de
 
 /** Avisa a UI que a chamada está demorando (servidor acordando). */
 export type SlowListener = (slow: boolean) => void;
-let slowListener: SlowListener | null = null;
+const slowListeners = new Set<SlowListener>();
 export function onApiSlow(listener: SlowListener | null): void {
-  slowListener = listener;
+  if (listener) slowListeners.add(listener);
+  else slowListeners.clear();
 }
+const notifySlow = (slow: boolean) => slowListeners.forEach((l) => l(slow));
 
 async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const controller = new AbortController();
-  const slowTimer = setTimeout(() => slowListener?.(true), 4000);
+  const slowTimer = setTimeout(() => notifySlow(true), 4000);
   const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  // Cache-bust nos GETs: service worker antigo (v1) cacheava respostas da
+  // API e servia lista vazia depois de importar. URL nova = cache miss.
+  const method = (init.method || 'GET').toUpperCase();
+  const url = method === 'GET' ? `${path}${path.includes('?') ? '&' : '?'}_=${Date.now()}` : path;
   try {
-    const res = await fetch(path, {
+    const res = await fetch(url, {
       ...init,
+      cache: 'no-store',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json', ...(init.headers || {}) },
       signal: controller.signal,
@@ -48,7 +55,7 @@ async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   } finally {
     clearTimeout(slowTimer);
     clearTimeout(timeout);
-    slowListener?.(false);
+    notifySlow(false);
   }
 }
 

@@ -13,7 +13,7 @@ interface Props {
   records: DeliveryRecord[];
   fuelFills: FuelFill[];
   settings: Settings;
-  onImport: (backup: ImportedBackup) => Promise<void>;
+  onImport: (backup: ImportedBackup) => Promise<{ imported: number; importedFills: number; total: number }>;
   onSaveSettings: (settings: Settings) => Promise<void>;
 }
 
@@ -21,6 +21,7 @@ export default function Stats({ records, fuelFills, settings, onImport, onSaveSe
   const { user, signOut } = useAuth();
   const fileRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState('');
+  const [importing, setImporting] = useState(false);
   const totalPackages = records.reduce((s, r) => s + r.packages, 0);
   const totalValue = round2(records.reduce((s, r) => s + r.grossEarning, 0));
   const fuelStats = computeFuelStats(fuelFills, records);
@@ -37,13 +38,20 @@ export default function Stats({ records, fuelFills, settings, onImport, onSaveSe
         setMessage('Nenhum registro válido encontrado no arquivo.');
         return;
       }
-      await onImport(backup);
+      setImporting(true);
+      setMessage('Importando…');
+      const { imported, importedFills, total } = await onImport(backup);
       setMessage(
-        `${backup.records.length} registros importados` +
-        (backup.fuelFills.length ? ` e ${backup.fuelFills.length} abastecimentos.` : '.'),
+        `${imported} registros importados` +
+        (importedFills ? ` e ${importedFills} abastecimentos` : '') +
+        `. Total agora: ${total} registros.`,
       );
-    } catch {
-      setMessage('Não consegui ler esse arquivo. Confira se é o backup JSON ou CSV do app.');
+    } catch (err) {
+      setMessage(err instanceof Error && err.message
+        ? `Não consegui importar: ${err.message}`
+        : 'Não consegui ler esse arquivo. Confira se é o backup JSON ou CSV do app.');
+    } finally {
+      setImporting(false);
     }
   }
 
@@ -87,7 +95,7 @@ export default function Stats({ records, fuelFills, settings, onImport, onSaveSe
             onClick={() => download(`entregas-backup-${todayISO()}.csv`, recordsToCSV(records), 'text/csv')}>
             Exportar CSV
           </button>
-          <button className="btn primary" onClick={() => fileRef.current?.click()}>Importar backup</button>
+          <button className="btn primary" disabled={importing} onClick={() => fileRef.current?.click()}>{importing ? 'Importando…' : 'Importar backup'}</button>
           <input
             ref={fileRef}
             type="file"

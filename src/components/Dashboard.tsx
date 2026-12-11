@@ -46,18 +46,46 @@ export default function Dashboard({ records, marks, fuelFills, goRegister }: Pro
   const dayEstimated = dayCosts.some((d) => d.estimated && d.cost > 0);
   const max = Math.max(...dayNet, 1);
 
+  const month = today.slice(0, 7);
+  const monthRecords = records.filter((r) => r.date.startsWith(month));
+  const monthNet = netWithFuel(monthRecords, fuelStats);
+  const receive = totalsToReceive(groups);
+  const monthLabel = new Date(`${month}-15T12:00:00`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+
   if (records.length === 0) {
     return (
-      <section className="empty">
-        <h2>Nenhum registro ainda</h2>
-        <p>Registre seu primeiro dia de entregas ou importe o backup do app atual em Estatísticas.</p>
-        <button className="btn primary" onClick={goRegister}>Registrar entregas</button>
+      <section>
+        <div className="hero">
+          <span className="hero-label">Total a receber (líquido)</span>
+          <strong className="hero-value">{brl(0)}</strong>
+          <span className="hero-sub">Nenhum registro ainda</span>
+        </div>
+        <div className="card empty">
+          <h2>Nenhum registro ainda</h2>
+          <p>Registre seu primeiro dia de entregas ou importe o backup do app atual em Estatísticas.</p>
+          <button className="btn primary" onClick={goRegister}>Registrar entregas</button>
+        </div>
       </section>
     );
   }
 
   return (
     <section>
+      <div className="hero">
+        <span className="hero-label">Total a receber (líquido){receive.fuelEstimated ? ' · estimativa' : ''}</span>
+        <strong className="hero-value">{brl(receive.net)}</strong>
+        <span className="hero-sub">
+          {monthLabel}: {brl(monthNet.hasFuel ? monthNet.net : monthNet.gross)}
+          {monthNet.hasFuel ? ' líquido' : ' bruto'} · {monthRecords.reduce((acc, r) => acc + r.packages, 0)} pacotes
+        </span>
+        <span className="hero-chips">
+          {(['imile', 'jt'] as Platform[]).map((p) => {
+            const t = totalsToReceive(groups, p);
+            return <span key={p} className="hero-chip">{PLATFORM_LABEL[p]} · {brl(t.net)}</span>;
+          })}
+        </span>
+      </div>
+
       <div className="grid cards-4">
         <PeriodCard label="Hoje" records={records.filter((r) => r.date === today)} fuelStats={fuelStats} />
         <PeriodCard label="Semana" records={records.filter((r) => r.date >= week && r.date <= addDays(week, 6))} fuelStats={fuelStats} />

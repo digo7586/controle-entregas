@@ -49,19 +49,28 @@ const RETRYABLE = new Set([
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function rawQuery(sql, params) {
+// Banco dormindo (Railway grátis) leva dezenas de segundos para acordar:
+// a 1ª tentativa dispara a subida e as seguintes esperam com backoff,
+// até ~60s no total. O front aguenta 90s e avisa "acordando o servidor…".
+const RETRY_DEADLINE_MS = 60_000;
+
+async function rawQuery(sql, params, { retry = true } = {}) {
   const p = getPool();
   if (!p) {
     const err = new Error('Banco de dados não configurado (DB_HOST/DB_USER/DB_NAME).');
     err.code = 'DB_NOT_CONFIGURED';
     throw err;
   }
-  try {
-    return await p.query(sql, params);
-  } catch (err) {
-    if (!RETRYABLE.has(err.code)) throw err;
-    await sleep(1500);
-    return p.query(sql, params); // segunda tentativa já reconecta
+  const deadline = Date.now() + RETRY_DEADLINE_MS;
+  let delay = 1500;
+  for (;;) {
+    try {
+      return await p.query(sql, params);
+    } catch (err) {
+      if (!retry || !RETRYABLE.has(err.code) || Date.now() + delay > deadline) throw err;
+      await sleep(delay);
+      delay = Math.min(delay * 1.8, 12_000);
+    }
   }
 }
 
@@ -95,12 +104,12 @@ export async function query(sql, params = []) {
   return rows;
 }
 
-/** Ping curto para o healthcheck; nunca lança. */
+/** Ping curto para o healthcheck; nunca lança nem espera o banco acordar. */
 export async function pingDb() {
   if (!dbConfigured) return 'not_configured';
   try {
     await Promise.race([
-      rawQuery('SELECT 1'),
+      rawQuery('SELECT 1', undefined, { retry: false }),
       sleep(4000).then(() => { throw Object.assign(new Error('timeout'), { code: 'ETIMEDOUT' }); }),
     ]);
     return 'up';

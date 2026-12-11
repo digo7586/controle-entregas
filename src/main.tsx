@@ -14,6 +14,6 @@ createRoot(document.getElementById('root')!).render(
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => { /* PWA é opcional */ });
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => { /* PWA é opcional */ });
   });
 }

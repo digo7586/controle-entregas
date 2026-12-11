@@ -1,7 +1,7 @@
-/* Service worker básico: cache do app shell para abrir offline/instalável.
-   Estratégia: network-first para navegação, cache-first para assets estáticos.
-   TODO (fase API): nunca cachear respostas da API de dados. */
-const CACHE = 'controle-entregas-v1';
+/* Service worker: cache só do app shell/assets estáticos.
+   NUNCA cachear /api/ — resposta de dados cacheada fazia a tela mostrar
+   lista vazia mesmo depois de importar (bug 2026-12-11). */
+const CACHE = 'controle-entregas-v2';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -18,15 +18,19 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/')) return; // dados: sempre rede, sem cache
   if (request.mode === 'navigate') {
     event.respondWith(fetch(request).catch(() => caches.match('/index.html')));
     return;
   }
   event.respondWith(
     caches.match(request).then((hit) => hit || fetch(request).then((res) => {
-      const copy = res.clone();
-      caches.open(CACHE).then((c) => c.put(request, copy));
+      if (res.ok) {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(request, copy));
+      }
       return res;
     })),
   );
