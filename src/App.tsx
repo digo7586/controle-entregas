@@ -95,6 +95,7 @@ export default function App() {
             {tab === 'receber' && (
               <Payments
                 records={records}
+                fuelFills={fuelFills}
                 marks={marks}
                 onTogglePaid={async (key, paid) => setMarks(await repo.setPaymentPaid(key, paid))}
               />

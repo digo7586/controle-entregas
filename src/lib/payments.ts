@@ -1,5 +1,6 @@
-import { netEarning, type DeliveryRecord, type PaymentMarks, type Platform } from '../types';
-import { parseISO, round2, toISO } from './format';
+import type { DeliveryRecord, PaymentMarks, Platform } from '../types';
+import { parseISO, round2, toISO } from './format.ts';
+import { dayFuelCost, type FuelStats } from './fuel.ts';
 
 /**
  * Calendário de pagamento quinzenal (regra atual, informada pelo Diegoo):
@@ -23,7 +24,14 @@ export interface PaymentGroup {
   records: DeliveryRecord[];
   packages: number;
   gross: number;
+  /** Combustível do período já rateado p/ esta quinzena/transportadora. */
+  fuel: number;
+  /** Líquido = bruto − combustível (o dinheiro que sobra na mão). */
   net: number;
+  /** true quando algum dia do período usou combustível estimado. */
+  fuelEstimated: boolean;
+  /** false quando não há dado de combustível: líquido = bruto. */
+  hasFuel: boolean;
   paid: boolean;
   paidAt?: string;
 }
@@ -54,9 +62,26 @@ export function dueDateFor(platform: Platform, periodStartISO: string): string {
   return toISO(new Date(y, m + 2, 10));
 }
 
-export function groupPayments(records: DeliveryRecord[], marks: PaymentMarks): PaymentGroup[] {
+/**
+ * Agrupa por quinzena/transportadora já descontando o combustível.
+ *
+ * O custo de combustível é calculado por dia (dayFuelCost: manual >
+ * km × custo/km > custo médio diário, sem duplicar quando há iMile e J&T
+ * no mesmo dia) e atribuído à quinzena/transportadora dos registros
+ * daquele dia. Com duas transportadoras no mesmo dia, o custo do dia é
+ * rateado proporcional ao bruto de cada uma no dia (sem bruto no dia,
+ * proporcional aos pacotes; sem pacotes, meio a meio). O rateio fecha
+ * nos centavos: o resto do arredondamento vai para a maior fatia.
+ * Sem `fuelStats` (ou sem dados de combustível), só o valor manual
+ * lançado nos registros é descontado; sem nenhum, líquido = bruto.
+ */
+export function groupPayments(
+  records: DeliveryRecord[],
+  marks: PaymentMarks,
+  fuelStats?: FuelStats,
+): PaymentGroup[] {
   const groups = new Map<string, PaymentGroup>();
-  for (const r of records) {
+  const groupOf = (r: DeliveryRecord): PaymentGroup => {
     const { start, end } = periodOf(r.date);
     const key = `${r.platform}:${start}`;
     let g = groups.get(key);
@@ -70,25 +95,102 @@ export function groupPayments(records: DeliveryRecord[], marks: PaymentMarks): P
         records: [],
         packages: 0,
         gross: 0,
+        fuel: 0,
         net: 0,
+        fuelEstimated: false,
+        hasFuel: false,
         paid: Boolean(marks[key]),
         paidAt: marks[key]?.paidAt,
       };
       groups.set(key, g);
     }
+    return g;
+  };
+  for (const r of records) {
+    const g = groupOf(r);
     g.records.push(r);
     g.packages += r.packages;
     g.gross = round2(g.gross + r.grossEarning);
-    g.net = round2(g.net + netEarning(r));
+  }
+
+  // Combustível dia a dia, rateado entre as transportadoras do dia.
+  const byDay = new Map<string, DeliveryRecord[]>();
+  for (const r of records) byDay.set(r.date, [...(byDay.get(r.date) ?? []), r]);
+  for (const dayRecords of byDay.values()) {
+    const day = fuelStats
+      ? dayFuelCost(dayRecords, fuelStats)
+      : {
+          cost: round2(dayRecords.reduce((s, r) => s + (r.fuelCost ?? 0), 0)),
+          estimated: false,
+        };
+    if (day.cost <= 0) continue;
+
+    const perPlatform = new Map<Platform, { gross: number; packages: number }>();
+    for (const r of dayRecords) {
+      const p = perPlatform.get(r.platform) ?? { gross: 0, packages: 0 };
+      p.gross += r.grossEarning;
+      p.packages += r.packages;
+      perPlatform.set(r.platform, p);
+    }
+    const dayGross = [...perPlatform.values()].reduce((s, p) => s + p.gross, 0);
+    const dayPackages = [...perPlatform.values()].reduce((s, p) => s + p.packages, 0);
+    const shares = [...perPlatform.entries()].map(([platform, p]) => ({
+      platform,
+      share: dayGross > 0
+        ? p.gross / dayGross
+        : dayPackages > 0
+          ? p.packages / dayPackages
+          : 1 / perPlatform.size,
+    }));
+    let allocated = 0;
+    const amounts = shares.map(({ platform, share }) => {
+      const amount = round2(day.cost * share);
+      allocated = round2(allocated + amount);
+      return { platform, share, amount };
+    });
+    const remainder = round2(day.cost - allocated);
+    if (remainder !== 0 && amounts.length) {
+      const biggest = amounts.reduce((a, b) => (b.share > a.share ? b : a));
+      biggest.amount = round2(biggest.amount + remainder);
+    }
+    for (const { platform, amount } of amounts) {
+      if (amount === 0) continue;
+      const g = groupOf(dayRecords.find((r) => r.platform === platform)!);
+      g.fuel = round2(g.fuel + amount);
+      if (day.estimated) g.fuelEstimated = true;
+    }
+  }
+
+  for (const g of groups.values()) {
+    g.hasFuel = g.fuel > 0;
+    g.net = round2(g.gross - g.fuel);
   }
   return [...groups.values()].sort((a, b) => b.dueDate.localeCompare(a.dueDate));
 }
 
-/** Total ainda a receber (grupos não marcados como pagos), opcionalmente por transportadora. */
+export interface ReceiveTotals {
+  gross: number;
+  fuel: number;
+  net: number;
+  fuelEstimated: boolean;
+  hasFuel: boolean;
+}
+
+/** Totais ainda a receber (grupos não pagos), líquido já sem o combustível. */
+export function totalsToReceive(groups: PaymentGroup[], platform?: Platform): ReceiveTotals {
+  const open = groups.filter((g) => !g.paid && (!platform || g.platform === platform));
+  const gross = round2(open.reduce((s, g) => s + g.gross, 0));
+  const fuel = round2(open.reduce((s, g) => s + g.fuel, 0));
+  return {
+    gross,
+    fuel,
+    net: round2(gross - fuel),
+    fuelEstimated: open.some((g) => g.fuelEstimated && g.fuel > 0),
+    hasFuel: fuel > 0,
+  };
+}
+
+/** Total líquido ainda a receber (bruto − combustível), opcionalmente por transportadora. */
 export function totalToReceive(groups: PaymentGroup[], platform?: Platform): number {
-  return round2(
-    groups
-      .filter((g) => !g.paid && (!platform || g.platform === platform))
-      .reduce((sum, g) => sum + g.gross, 0),
-  );
+  return totalsToReceive(groups, platform).net;
 }

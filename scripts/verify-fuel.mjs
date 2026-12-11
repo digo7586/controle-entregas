@@ -2,6 +2,7 @@
 // Rodar: node scripts/verify-fuel.mjs [caminho-do-backup-antigo.json]
 import { readFileSync, existsSync } from 'node:fs';
 import { computeFuelStats, dayFuelCost, netWithFuel } from '../src/lib/fuel.ts';
+import { groupPayments, totalsToReceive } from '../src/lib/payments.ts';
 import { parseImportJSON, backupToJSON } from '../src/lib/transfer.ts';
 
 let failures = 0;
@@ -43,6 +44,27 @@ const manual = dayFuelCost([records[1], records[2]], stats);
 check('manual tem prioridade (R$ 40, sem duplicar no dia)', manual.source === 'manual' && manual.cost === 40);
 const net = netWithFuel(records, stats);
 check('líquido = bruto − combustível estimado/manual', near(net.net, net.gross - net.fuel) && net.estimated);
+
+// Receber líquido: combustível do dia rateado entre as transportadoras.
+// 10/12 só J&T com 28 km (estimado ≈ R$ 12,35); 11/12 J&T bruto 207 +
+// iMile bruto 22 com manual R$ 40 → rateio 207/229 e 22/229 de R$ 40.
+const groups = groupPayments(records, {}, stats);
+const jtGroup = groups.find((g) => g.platform === 'jt');
+const imileGroup = groups.find((g) => g.platform === 'imile');
+check('rateio do dia misto fecha nos centavos (36,16 + 3,84 = 40)',
+  near(jtGroup.fuel - byKm.cost, 36.16, 0.02) && near(imileGroup.fuel, 3.84, 0.02),
+  `= J&T combustível ${jtGroup.fuel}, iMile ${imileGroup.fuel}`);
+check('líquido da quinzena = bruto − combustível rateado',
+  near(jtGroup.net, jtGroup.gross - jtGroup.fuel) && near(imileGroup.net, 22 - 3.84, 0.02) &&
+  jtGroup.fuelEstimated === true && imileGroup.fuelEstimated === false,
+  `= J&T líquido ${jtGroup.net}, iMile líquido ${imileGroup.net}`);
+const totals = totalsToReceive(groups);
+check('total a receber líquido = bruto − combustível, com estimativa sinalizada',
+  near(totals.net, totals.gross - totals.fuel) && totals.hasFuel && totals.fuelEstimated,
+  `= bruto ${totals.gross}, combustível ${totals.fuel}, líquido ${totals.net}`);
+const noFuelGroups = groupPayments(records.map(({ fuelCost: _fuelCost, km: _km, ...r }) => r), {}, computeFuelStats([], records));
+check('sem dados de combustível, líquido = bruto (hasFuel=false)',
+  noFuelGroups.every((g) => g.net === g.gross && g.fuel === 0 && !g.hasFuel));
 
 // Sem odômetro: km vem dos registros de entrega no período.
 const noOdo = fills.map(({ odometer, ...f }) => f);

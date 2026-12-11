@@ -1,21 +1,24 @@
 import { useState } from 'react';
-import { PLATFORM_LABEL, type DeliveryRecord, type PaymentMarks, type Platform } from '../types';
+import { PLATFORM_LABEL, type DeliveryRecord, type FuelFill, type PaymentMarks, type Platform } from '../types';
 import { brl, formatDateBR } from '../lib/format';
-import { groupPayments, totalToReceive } from '../lib/payments';
+import { groupPayments, totalsToReceive } from '../lib/payments';
+import { computeFuelStats } from '../lib/fuel';
 
 type PlatformFilter = 'all' | Platform;
 type StatusFilter = 'all' | 'open' | 'paid';
 
 interface Props {
   records: DeliveryRecord[];
+  fuelFills: FuelFill[];
   marks: PaymentMarks;
   onTogglePaid: (key: string, paid: boolean) => Promise<void>;
 }
 
-export default function Payments({ records, marks, onTogglePaid }: Props) {
+export default function Payments({ records, fuelFills, marks, onTogglePaid }: Props) {
   const [platform, setPlatform] = useState<PlatformFilter>('all');
   const [status, setStatus] = useState<StatusFilter>('all');
-  const groups = groupPayments(records, marks);
+  const groups = groupPayments(records, marks, computeFuelStats(fuelFills, records));
+  const totals = totalsToReceive(groups);
   const filtered = groups.filter(
     (g) =>
       (platform === 'all' || g.platform === platform) &&
@@ -25,11 +28,20 @@ export default function Payments({ records, marks, onTogglePaid }: Props) {
   return (
     <section>
       <h2 className="section-title">Pagamentos</h2>
-      <p className="hint">Recebimentos quinzenais por transportadora</p>
+      <p className="hint">Recebimentos quinzenais por transportadora, já descontando o combustível</p>
 
       <div className="card total-receive">
-        <span>TOTAL A RECEBER</span>
-        <strong>{brl(totalToReceive(groups))}</strong>
+        <span>TOTAL A RECEBER (LÍQUIDO){totals.fuelEstimated ? ' (estimativa)' : ''}</span>
+        <strong>{brl(totals.net)}</strong>
+        {totals.hasFuel ? (
+          <span className="total-receive-sub">
+            Bruto {brl(totals.gross)} · Combustível{totals.fuelEstimated ? ' estimado' : ''} −{brl(totals.fuel)}
+          </span>
+        ) : (
+          <span className="total-receive-sub">
+            Bruto {brl(totals.gross)} · sem desconto de combustível (registre abastecimentos)
+          </span>
+        )}
       </div>
 
       <div className="segmented filters">
@@ -56,7 +68,13 @@ export default function Payments({ records, marks, onTogglePaid }: Props) {
                 <span className={g.paid ? 'status paid' : 'status open'}>{g.paid ? 'Pago' : 'A receber'}</span>
               </div>
               <div className="record-side">
-                <strong>{brl(g.gross)}</strong>
+                <strong>{brl(g.net)}</strong>
+                <span className="record-fuel">
+                  líquido{g.fuelEstimated ? ' (estimativa)' : ''} · bruto {brl(g.gross)}
+                  {g.hasFuel
+                    ? <> · combustível{g.fuelEstimated ? ' estimado' : ''} −{brl(g.fuel)}</>
+                    : <> · sem desconto de combustível (registre abastecimentos)</>}
+                </span>
                 <button className="btn small" onClick={() => void onTogglePaid(g.key, !g.paid)}>
                   {g.paid ? 'Desmarcar pago' : 'Marcar como pago'}
                 </button>
@@ -67,6 +85,7 @@ export default function Payments({ records, marks, onTogglePaid }: Props) {
       )}
 
       <footer className="rules">
+        <p>O líquido é o bruto menos o combustível do período (manual, ou estimado pelos abastecimentos/km). Com iMile e J&T no mesmo dia, o combustível do dia é dividido proporcional ao bruto de cada uma.</p>
         <p><strong>iMile:</strong> dias 1–15 pagos dia 25 do mês seguinte; dias 16–fim pagos dia 10 do segundo mês seguinte.</p>
         <p><strong>J&T:</strong> dias 1–15 pagos dia 30 do mesmo mês (ou último dia); dias 16–fim pagos dia 15 do mês seguinte.</p>
       </footer>

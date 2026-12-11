@@ -110,6 +110,7 @@ label.check { flex-direction: row; align-items: center; font-weight: 500; }
 .record-main { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; color: var(--muted); font-size: 0.9rem; }
 .record-main strong { color: var(--text); font-size: 1rem; }
 .record-side { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; text-align: right; }
+.record-fuel { color: var(--muted); font-size: 0.8rem; max-width: 240px; }
 .record-actions { display: flex; gap: 6px; }
 .status { font-weight: 700; font-size: 0.82rem; }
 .status.paid { color: var(--imile); }
@@ -117,6 +118,7 @@ label.check { flex-direction: row; align-items: center; font-weight: 500; }
 
 .total-receive { background: var(--primary); color: #fff; display: flex; flex-direction: column; gap: 2px; }
 .total-receive strong { font-size: 1.7rem; }
+.total-receive-sub { font-size: 0.88rem; opacity: 0.92; }
 .section-title { margin-bottom: 2px; }
 .rules { color: var(--muted); font-size: 0.86rem; }
 .row-line { display: flex; gap: 12px; align-items: center; justify-content: space-between; }

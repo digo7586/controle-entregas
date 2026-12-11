@@ -22,14 +22,20 @@ Logado na nuvem, é assim que o histórico entra no banco.
 ## Telas
 
 - **Início** — Hoje / Semana / Quinzena atual / Total geral, iMile e J&T a
-  receber, gráfico dos últimos 7 dias (líquido se houver combustível lançado,
-  senão bruto rotulado como bruto).
+  receber **líquido** (bruto − combustível, com bruto e combustível em
+  menor), gráfico dos últimos 7 dias (líquido se houver combustível
+  lançado, senão bruto rotulado como bruto).
 - **Registrar** — data, transportadora, saíram, entregues, km e combustível
   (opcionais), total ao vivo, bônus J&T opcional quando elegível.
   Validação: entregues ≤ saíram.
 - **Histórico** — filtros por transportadora, totais, editar/excluir.
 - **Receber** — pagamentos quinzenais agrupados por transportadora com
-  vencimento pelo calendário abaixo, total a receber, marcar como pago.
+  vencimento pelo calendário abaixo e marcar como pago. O valor em
+  destaque é o **líquido a receber** (bruto − combustível do período, o
+  dinheiro que sobra na mão), no cartão principal e em cada
+  quinzena/transportadora, com "Bruto" e "Combustível estimado −R$ X" em
+  menor. Sem dados de combustível, líquido = bruto e a tela avisa
+  "sem desconto de combustível (registre abastecimentos)".
 - **Combustível** — registro de abastecimentos (data, valor, preço do litro
   pré-preenchido com o último usado/padrão R$ 3,97, litros automáticos e
   editáveis, odômetro do painel e/ou km desde o último), lista com
@@ -49,6 +55,13 @@ Logado na nuvem, é assim que o histórico entra no banco.
 - Lucro líquido = bruto − combustível. Prioridade por dia: valor manual
   lançado no registro > km do dia × custo/km > custo médio diário dos
   abastecimentos. Quando estimado, a tela rotula "(estimativa)".
+  Na tela **Receber** (e nos cartões "a receber" do Início) o destaque é
+  esse líquido: o combustível de cada dia é atribuído à
+  quinzena/transportadora dos registros daquele dia; com iMile e J&T no
+  mesmo dia, o custo do dia é rateado proporcional ao bruto de cada uma
+  no dia (sem bruto, proporcional aos pacotes), fechando nos centavos.
+  Cálculo em `src/lib/payments.ts` (`groupPayments`/`totalsToReceive`),
+  verificação em `node scripts/verify-fuel.mjs`.
 - Consumo pelo método do tanque: km do intervalo ÷ litros do abastecimento
   que fecha o intervalo. Km do intervalo: diferença de odômetro >
   km manual > soma dos km dos registros de entrega no período. Médias

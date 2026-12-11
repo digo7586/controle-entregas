@@ -1,6 +1,6 @@
 import { PLATFORM_LABEL, type DeliveryRecord, type FuelFill, type PaymentMarks, type Platform } from '../types';
 import { addDays, brl, formatDayShort, round2, todayISO, weekStart } from '../lib/format';
-import { groupPayments, periodOf, totalToReceive } from '../lib/payments';
+import { groupPayments, periodOf, totalsToReceive } from '../lib/payments';
 import { computeFuelStats, dayFuelCost, netWithFuel, type FuelStats } from '../lib/fuel';
 
 interface Props {
@@ -36,7 +36,7 @@ export default function Dashboard({ records, marks, fuelFills, goRegister }: Pro
   const today = todayISO();
   const week = weekStart(today);
   const quinzena = periodOf(today);
-  const groups = groupPayments(records, marks);
+  const groups = groupPayments(records, marks, fuelStats);
 
   const last7 = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   const dayCosts = last7.map((day) => dayFuelCost(records.filter((r) => r.date === day), fuelStats));
@@ -66,13 +66,22 @@ export default function Dashboard({ records, marks, fuelFills, goRegister }: Pro
       </div>
 
       <div className="grid cards-2">
-        {(['imile', 'jt'] as Platform[]).map((p) => (
-          <div key={p} className={`card stat platform-${p}`}>
-            <span className="stat-label">{PLATFORM_LABEL[p]} — a receber</span>
-            <strong className="stat-value">{brl(totalToReceive(groups, p))}</strong>
-            <span className="stat-sub">pagamentos quinzenais em aberto</span>
-          </div>
-        ))}
+        {(['imile', 'jt'] as Platform[]).map((p) => {
+          const t = totalsToReceive(groups, p);
+          return (
+            <div key={p} className={`card stat platform-${p}`}>
+              <span className="stat-label">
+                {PLATFORM_LABEL[p]} — a receber (líquido){t.fuelEstimated ? ' (estimativa)' : ''}
+              </span>
+              <strong className="stat-value">{brl(t.net)}</strong>
+              <span className="stat-sub">
+                {t.hasFuel
+                  ? `bruto ${brl(t.gross)} · combustível${t.fuelEstimated ? ' estimado' : ''} −${brl(t.fuel)}`
+                  : 'sem desconto de combustível (registre abastecimentos)'}
+              </span>
+            </div>
+          );
+        })}
       </div>
 
       <div className="card">
