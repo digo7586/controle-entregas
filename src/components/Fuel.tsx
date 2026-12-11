@@ -1,0 +1,244 @@
+import { useState } from 'react';
+import { DEFAULT_FUEL_PRICE, type DeliveryRecord, type FuelFill } from '../types';
+import { brl, formatDateBR, newId, round2, todayISO } from '../lib/format';
+import { computeFuelStats } from '../lib/fuel';
+
+interface Props {
+  fills: FuelFill[];
+  records: DeliveryRecord[];
+  onSave: (fill: FuelFill, isEdit: boolean) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
+}
+
+const parseNum = (v: string): number => Number(v.replace(',', '.'));
+const fmt = (v: number, digits = 1): string =>
+  v.toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
+export default function Fuel({ fills, records, onSave, onDelete }: Props) {
+  const stats = computeFuelStats(fills, records);
+  const lastPrice = stats.lastFill?.pricePerLiter ?? DEFAULT_FUEL_PRICE;
+
+  const [editing, setEditing] = useState<FuelFill | null>(null);
+  const [date, setDate] = useState(todayISO());
+  const [totalCost, setTotalCost] = useState('');
+  const [price, setPrice] = useState(String(lastPrice).replace('.', ','));
+  const [liters, setLiters] = useState('');
+  const [litersTouched, setLitersTouched] = useState(false);
+  const [odometer, setOdometer] = useState('');
+  const [kmSinceLast, setKmSinceLast] = useState('');
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const cost = parseNum(totalCost) || 0;
+  const priceNum = parseNum(price) || 0;
+  const autoLiters = cost > 0 && priceNum > 0 ? cost / priceNum : 0;
+  const litersNum = litersTouched ? parseNum(liters) || 0 : autoLiters;
+
+  function startEdit(fill: FuelFill) {
+    setEditing(fill);
+    setDate(fill.date);
+    setTotalCost(String(fill.totalCost).replace('.', ','));
+    setPrice(String(fill.pricePerLiter).replace('.', ','));
+    setLiters(String(fill.liters).replace('.', ','));
+    setLitersTouched(true);
+    setOdometer(fill.odometer?.toString() ?? '');
+    setKmSinceLast(fill.kmSinceLast?.toString() ?? '');
+    setError('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function resetForm() {
+    setEditing(null);
+    setDate(todayISO());
+    setTotalCost('');
+    setPrice(String(lastPrice).replace('.', ','));
+    setLiters('');
+    setLitersTouched(false);
+    setOdometer('');
+    setKmSinceLast('');
+    setError('');
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!date) { setError('Informe a data do abastecimento.'); return; }
+    if (cost <= 0) { setError('Informe o valor total abastecido.'); return; }
+    if (priceNum <= 0) { setError('Informe o preço do litro.'); return; }
+    if (litersNum <= 0) { setError('Litros precisa ser maior que zero.'); return; }
+    const odo = odometer === '' ? undefined : parseNum(odometer);
+    const kmManual = kmSinceLast === '' ? undefined : parseNum(kmSinceLast);
+    if ((odo !== undefined && !(odo > 0)) || (kmManual !== undefined && kmManual < 0)) {
+      setError('Confira o odômetro / km rodados.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const fill: FuelFill = {
+        id: editing?.id ?? newId(),
+        date,
+        totalCost: round2(cost),
+        pricePerLiter: priceNum,
+        liters: round2(litersNum),
+      };
+      if (odo !== undefined) fill.odometer = odo;
+      if (kmManual !== undefined) fill.kmSinceLast = kmManual;
+      await onSave(fill, Boolean(editing));
+      resetForm();
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const intervalByFill = new Map(stats.intervals.map((i) => [i.fill.id, i]));
+  const estimateBadge = stats.isEstimate && stats.fills.length > 0 && (
+    <span className="badge estimate">estimativa</span>
+  );
+
+  return (
+    <section>
+      <h2 className="section-title">Combustível</h2>
+      <p className="hint">
+        Registre cada abastecimento com o km do painel (odômetro). Com dois
+        abastecimentos o app já calcula o consumo do carro; a partir do
+        terceiro, a estimativa fica confiável.
+      </p>
+
+      <div className="grid cards-4">
+        <div className="card stat">
+          <span className="stat-label">Consumo médio {estimateBadge}</span>
+          <strong className="stat-value">
+            {stats.avgKmPerLiter ? `${fmt(stats.avgKmPerLiter)} km/L` : '—'}
+          </strong>
+          <span className="stat-sub">
+            {stats.avgKmPerLiter ? 'método do tanque' : 'precisa de 2 abastecimentos com km'}
+          </span>
+        </div>
+        <div className="card stat">
+          <span className="stat-label">Custo por km {estimateBadge}</span>
+          <strong className="stat-value">{stats.costPerKm ? brl(stats.costPerKm) : '—'}</strong>
+          <span className="stat-sub">
+            {stats.avgPricePerLiter ? `litro médio ${brl(stats.avgPricePerLiter)}` : 'sem dados ainda'}
+          </span>
+        </div>
+        <div className="card stat">
+          <span className="stat-label">Custo médio por dia {estimateBadge}</span>
+          <strong className="stat-value">{stats.avgDailyCost ? brl(stats.avgDailyCost) : '—'}</strong>
+          <span className="stat-sub">
+            {stats.costPerDelivery
+              ? `${brl(stats.costPerDelivery)} por pacote entregue`
+              : 'entre abastecimentos'}
+          </span>
+        </div>
+        <div className="card stat">
+          <span className="stat-label">Último abastecimento</span>
+          <strong className="stat-value">{stats.lastFill ? brl(stats.lastFill.totalCost) : '—'}</strong>
+          <span className="stat-sub">
+            {stats.lastFill
+              ? `${formatDateBR(stats.lastFill.date)} · ${fmt(stats.lastFill.liters, 2)} L`
+              : 'nenhum registrado'}
+          </span>
+          {stats.forecast && (
+            <span className="stat-sub">
+              Deve durar ~{fmt(stats.forecast.daysLeft)} dias (até {formatDateBR(stats.forecast.endDate)})
+              {stats.forecast.rangeKm ? ` · ~${fmt(stats.forecast.rangeKm, 0)} km` : ''}
+            </span>
+          )}
+        </div>
+      </div>
+
+      <section className="card form-card">
+        <h3>{editing ? 'Editar abastecimento' : 'Novo abastecimento'}</h3>
+        <form onSubmit={submit}>
+          <div className="grid cards-2">
+            <label>
+              Data
+              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+            </label>
+            <label>
+              Valor total (R$)
+              <input inputMode="decimal" value={totalCost} placeholder="Ex.: 150,00"
+                onChange={(e) => setTotalCost(e.target.value)} required />
+            </label>
+            <label>
+              Preço do litro (R$)
+              <input inputMode="decimal" value={price}
+                onChange={(e) => setPrice(e.target.value)} required />
+            </label>
+            <label>
+              Litros
+              <input inputMode="decimal"
+                value={litersTouched ? liters : autoLiters ? fmt(autoLiters, 2) : ''}
+                placeholder="calculado sozinho"
+                onChange={(e) => { setLiters(e.target.value); setLitersTouched(true); }} />
+            </label>
+            <label>
+              Odômetro do painel (km) — recomendado
+              <input inputMode="numeric" value={odometer} placeholder="Ex.: 152340"
+                onChange={(e) => setOdometer(e.target.value)} />
+            </label>
+            <label>
+              Km desde o último abastecimento (opcional)
+              <input inputMode="decimal" value={kmSinceLast} placeholder="se não anotou o painel"
+                onChange={(e) => setKmSinceLast(e.target.value)} />
+            </label>
+          </div>
+          <p className="hint">
+            Litros = valor ÷ preço do litro, calculado automaticamente (dá para ajustar na mão).
+            Anotar o odômetro a cada abastecimento é o que faz o consumo sair certo.
+          </p>
+          {error && <p className="alert" role="alert">{error}</p>}
+          <div className="actions">
+            {editing && (
+              <button type="button" className="btn" onClick={resetForm}>Cancelar edição</button>
+            )}
+            <button type="submit" className="btn primary" disabled={saving}>
+              {saving ? 'Salvando…' : editing ? 'Salvar alterações' : 'Salvar abastecimento'}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <div className="card">
+        <h3>Abastecimentos</h3>
+        {stats.fills.length === 0 ? (
+          <p className="hint">Nenhum abastecimento registrado ainda.</p>
+        ) : (
+          <ul className="record-list">
+            {[...stats.fills].reverse().map((fill) => {
+              const interval = intervalByFill.get(fill.id);
+              return (
+                <li key={fill.id} className="record">
+                  <div className="record-main">
+                    <strong>{formatDateBR(fill.date)} · {brl(fill.totalCost)}</strong>
+                    <span>
+                      {fmt(fill.liters, 2)} L a {brl(fill.pricePerLiter)}/L
+                      {fill.odometer !== undefined ? ` · painel ${fill.odometer.toLocaleString('pt-BR')} km` : ''}
+                    </span>
+                    {interval ? (
+                      <span>
+                        {fmt(interval.km, 0)} km em {interval.days} dia(s) ·{' '}
+                        <strong>{fmt(interval.kmPerLiter)} km/L</strong>
+                        {interval.kmSource === 'registros' ? ' (km dos registros)' : ''}
+                      </span>
+                    ) : (
+                      <span>primeiro abastecimento — consumo sai no próximo</span>
+                    )}
+                  </div>
+                  <div className="record-actions">
+                    <button className="btn small" onClick={() => startEdit(fill)}>Editar</button>
+                    <button
+                      className="btn small danger"
+                      onClick={() => { if (confirm('Excluir este abastecimento?')) void onDelete(fill.id); }}
+                    >
+                      Excluir
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}
