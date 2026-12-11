@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { PLATFORM_LABEL, type DeliveryRecord, type Platform, type Settings } from '../types';
-import { brl, newId, round2, todayISO } from '../lib/format';
+import { brl, fmtNum, newId, round2, todayISO } from '../lib/format';
+import { DetailBox, DetailGrid } from './ui';
 
 interface Props {
   settings: Settings;
@@ -66,8 +67,10 @@ export default function RecordForm({ settings, editing, onSave, onCancelEdit }: 
   }
 
   return (
-    <section className="card form-card">
-      <h2>{editing ? 'Editar registro' : 'Novo registro'}</h2>
+    <section>
+      <h2 className="section-title">{editing ? 'Editar registro' : 'Novo registro'}</h2>
+      <p className="section-sub">Um dia de entregas por registro</p>
+      <div className="card form-card">
       <form onSubmit={submit}>
         <label>
           Data
@@ -124,11 +127,15 @@ export default function RecordForm({ settings, editing, onSave, onCancelEdit }: 
 
         {(validation || error) && <p className="alert" role="alert">{validation || error}</p>}
 
-        <div className="total-box">
-          <span>Valor total{bonusAmount > 0 ? ` (inclui bônus ${brl(bonusAmount)})` : ''}</span>
-          <strong>{brl(gross)}</strong>
-          {fuel > 0 && <span className="stat-sub">Lucro líquido: {brl(net)}</span>}
-        </div>
+        <DetailGrid>
+          <DetailBox label="Valor por pacote">{brl(rate)}</DetailBox>
+          <DetailBox label="Valor dos pacotes">{brl(packagesValue)}</DetailBox>
+          <DetailBox label="Bônus">{brl(bonusAmount)}</DetailBox>
+          <DetailBox label="Total do dia" strong>{brl(gross)}</DetailBox>
+          {km !== '' && <DetailBox label="Km rodados">{fmtNum(Number(km.replace(',', '.')) || 0)} km</DetailBox>}
+          {fuel > 0 && <DetailBox label="Combustível">−{brl(fuel)}</DetailBox>}
+          {fuel > 0 && <DetailBox label="Líquido do dia" strong>{brl(net)}</DetailBox>}
+        </DetailGrid>
 
         <div className="actions">
           {editing && <button type="button" className="btn" onClick={onCancelEdit}>Cancelar</button>}
@@ -137,6 +144,7 @@ export default function RecordForm({ settings, editing, onSave, onCancelEdit }: 
           </button>
         </div>
       </form>
+      </div>
     </section>
   );
 }

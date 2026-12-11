@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { DEFAULT_FUEL_PRICE, type DeliveryRecord, type FuelFill } from '../types';
-import { brl, formatDateBR, newId, round2, todayISO } from '../lib/format';
+import { brl, fmtNum, formatDateBR, formatDateLong, newId, round2, todayISO } from '../lib/format';
 import { computeFuelStats } from '../lib/fuel';
+import { AccCard, DetailBox, DetailGrid, FuelIcon, PencilIcon, TrashIcon } from './ui';
 
 interface Props {
   fills: FuelFill[];
@@ -28,6 +29,7 @@ export default function Fuel({ fills, records, onSave, onDelete }: Props) {
   const [kmSinceLast, setKmSinceLast] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const cost = parseNum(totalCost) || 0;
   const priceNum = parseNum(price) || 0;
@@ -97,7 +99,7 @@ export default function Fuel({ fills, records, onSave, onDelete }: Props) {
   return (
     <section>
       <h2 className="section-title">Combustível</h2>
-      <p className="hint">
+      <p className="section-sub">
         Registre cada abastecimento com o km do painel (odômetro). Com dois
         abastecimentos o app já calcula o consumo do carro; a partir do
         terceiro, a estimativa fica confiável.
@@ -198,47 +200,73 @@ export default function Fuel({ fills, records, onSave, onDelete }: Props) {
         </form>
       </section>
 
-      <div className="card">
-        <h3>Abastecimentos</h3>
-        {stats.fills.length === 0 ? (
-          <p className="hint">Nenhum abastecimento registrado ainda.</p>
-        ) : (
-          <ul className="record-list">
-            {[...stats.fills].reverse().map((fill) => {
-              const interval = intervalByFill.get(fill.id);
-              return (
-                <li key={fill.id} className="record">
-                  <div className="record-main">
-                    <strong>{formatDateBR(fill.date)} · {brl(fill.totalCost)}</strong>
-                    <span>
-                      {fmt(fill.liters, 2)} L a {brl(fill.pricePerLiter)}/L
-                      {fill.odometer !== undefined ? ` · painel ${fill.odometer.toLocaleString('pt-BR')} km` : ''}
-                    </span>
-                    {interval ? (
-                      <span>
-                        {fmt(interval.km, 0)} km em {interval.days} dia(s) ·{' '}
-                        <strong>{fmt(interval.kmPerLiter)} km/L</strong>
-                        {interval.kmSource === 'registros' ? ' (km dos registros)' : ''}
+      <h3 className="list-title">Abastecimentos</h3>
+      {stats.fills.length === 0 ? (
+        <p className="empty-line">Nenhum abastecimento registrado ainda.</p>
+      ) : (
+        <ul className="record-list">
+          {[...stats.fills].reverse().map((fill) => {
+            const interval = intervalByFill.get(fill.id);
+            return (
+              <AccCard
+                key={fill.id}
+                open={openId === fill.id}
+                onToggle={() => setOpenId(openId === fill.id ? null : fill.id)}
+                head={
+                  <>
+                    <span className="seal seal-fuel"><FuelIcon /></span>
+                    <span className="acc-main">
+                      <strong className="acc-title">{formatDateLong(fill.date)}</strong>
+                      <span className="acc-sub">
+                        {fmt(fill.liters, 2)} L a {brl(fill.pricePerLiter)}/L
+                        {interval ? ` · ${fmt(interval.kmPerLiter)} km/L` : ''}
                       </span>
-                    ) : (
-                      <span>primeiro abastecimento — consumo sai no próximo</span>
-                    )}
-                  </div>
-                  <div className="record-actions">
-                    <button className="btn small" onClick={() => startEdit(fill)}>Editar</button>
-                    <button
-                      className="btn small danger"
-                      onClick={() => { if (confirm('Excluir este abastecimento?')) void onDelete(fill.id); }}
-                    >
-                      Excluir
-                    </button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
+                    </span>
+                    <span className="acc-side">
+                      <strong className="acc-value">{brl(fill.totalCost)}</strong>
+                      <span className="acc-sub">abastecimento</span>
+                    </span>
+                  </>
+                }
+              >
+                <DetailGrid>
+                  <DetailBox label="Valor total" strong>{brl(fill.totalCost)}</DetailBox>
+                  <DetailBox label="Litros">{fmt(fill.liters, 2)} L</DetailBox>
+                  <DetailBox label="Preço do litro">{brl(fill.pricePerLiter)}</DetailBox>
+                  <DetailBox label="Odômetro (painel)">
+                    {fill.odometer !== undefined ? `${fill.odometer.toLocaleString('pt-BR')} km` : '—'}
+                  </DetailBox>
+                  <DetailBox label="Trip desde o último">
+                    {fill.kmSinceLast !== undefined ? `${fmtNum(fill.kmSinceLast, 0)} km` : '—'}
+                  </DetailBox>
+                  {interval ? (
+                    <>
+                      <DetailBox label="Km no intervalo">
+                        {fmt(interval.km, 0)} km em {interval.days} dia(s)
+                        {interval.kmSource === 'registros' ? ' (km dos registros)' : ''}
+                      </DetailBox>
+                      <DetailBox label="Consumo" strong>{fmt(interval.kmPerLiter)} km/L</DetailBox>
+                    </>
+                  ) : (
+                    <DetailBox label="Consumo">primeiro abastecimento — sai no próximo</DetailBox>
+                  )}
+                </DetailGrid>
+                <div className="acc-actions">
+                  <button className="btn acc-btn" onClick={() => startEdit(fill)}>
+                    <PencilIcon /> Editar
+                  </button>
+                  <button
+                    className="btn acc-btn danger"
+                    onClick={() => { if (confirm('Excluir este abastecimento?')) void onDelete(fill.id); }}
+                  >
+                    <TrashIcon /> Excluir
+                  </button>
+                </div>
+              </AccCard>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }

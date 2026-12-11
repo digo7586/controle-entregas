@@ -118,7 +118,16 @@ export default function App() {
           </div>
         ) : (
           <>
-            {tab === 'inicio' && <Dashboard records={records} marks={marks} fuelFills={fuelFills} goRegister={() => setTab('registrar')} />}
+            {tab === 'inicio' && (
+              <Dashboard
+                records={records}
+                marks={marks}
+                fuelFills={fuelFills}
+                goRegister={() => setTab('registrar')}
+                onEdit={(r) => { setEditing(r); setTab('registrar'); }}
+                onDelete={async (id) => { await repo.deleteRecord(id); await reload(); }}
+              />
+            )}
             {tab === 'registrar' && (
               <RecordForm
                 key={editing?.id ?? 'novo'}
@@ -131,6 +140,7 @@ export default function App() {
             {tab === 'historico' && (
               <History
                 records={records}
+                fuelFills={fuelFills}
                 onEdit={(r) => { setEditing(r); setTab('registrar'); }}
                 onDelete={async (id) => { await repo.deleteRecord(id); await reload(); }}
               />

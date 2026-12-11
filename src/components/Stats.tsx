@@ -7,6 +7,7 @@ import {
 } from '../lib/transfer';
 import { computeFuelStats, netWithFuel } from '../lib/fuel';
 import SettingsScreen from './Settings';
+import { AccCard, DetailBox, DetailGrid, MiniStats, PlatformSeal } from './ui';
 import { useAuth } from '../auth/AuthGate';
 
 interface Props {
@@ -22,11 +23,13 @@ export default function Stats({ records, fuelFills, settings, onImport, onSaveSe
   const fileRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState('');
   const [importing, setImporting] = useState(false);
+  const [openPlatform, setOpenPlatform] = useState<Platform | null>(null);
   const totalPackages = records.reduce((s, r) => s + r.packages, 0);
   const totalValue = round2(records.reduce((s, r) => s + r.grossEarning, 0));
   const fuelStats = computeFuelStats(fuelFills, records);
   const { net: totalNet, estimated: netEstimated, hasFuel } = netWithFuel(records, fuelStats);
   const totalKm = round2(records.reduce((s, r) => s + (r.km ?? 0), 0));
+  const totalBonus = round2(records.reduce((s, r) => s + (r.jtBonusAmount ?? 0), 0));
 
   async function handleFile(file: File) {
     try {
@@ -58,30 +61,66 @@ export default function Stats({ records, fuelFills, settings, onImport, onSaveSe
   return (
     <section>
       <h2 className="section-title">Estatísticas</h2>
-      <div className="grid cards-4">
-        <div className="card stat"><span className="stat-label">Total de registros</span><strong className="stat-value">{records.length}</strong></div>
-        <div className="card stat"><span className="stat-label">Total de pacotes</span><strong className="stat-value">{totalPackages}</strong></div>
-        <div className="card stat"><span className="stat-label">Valor total (bruto)</span><strong className="stat-value">{brl(totalValue)}</strong></div>
+      <p className="section-sub">{records.length} registros no total</p>
+
+      <MiniStats items={[
+        { label: 'Total', value: brl(totalValue) },
+        { label: 'Pacotes', value: totalPackages.toLocaleString('pt-BR') },
+        { label: 'Bônus', value: brl(totalBonus) },
+      ]} />
+
+      <div className="grid cards-2">
         <div className="card stat">
           <span className="stat-label">{hasFuel ? `Lucro líquido total${netEstimated ? ' (estimativa)' : ''}` : 'Média por registro'}</span>
           <strong className="stat-value">{brl(hasFuel ? totalNet : records.length ? round2(totalValue / records.length) : 0)}</strong>
-          {totalKm > 0 && <span className="stat-sub">{totalKm} km rodados</span>}
+          {totalKm > 0 && <span className="stat-sub">{totalKm.toLocaleString('pt-BR')} km rodados</span>}
+        </div>
+        <div className="card stat">
+          <span className="stat-label">Média por registro</span>
+          <strong className="stat-value">{brl(records.length ? round2(totalValue / records.length) : 0)}</strong>
+          <span className="stat-sub">{records.length} registros · {totalPackages.toLocaleString('pt-BR')} pacotes</span>
         </div>
       </div>
 
-      <div className="card">
-        <h3>Por transportadora</h3>
+      <h3 className="list-title">Por transportadora</h3>
+      <ul className="record-list">
         {(['imile', 'jt'] as Platform[]).map((p) => {
           const rs = records.filter((r) => r.platform === p);
+          const gross = round2(rs.reduce((sum, r) => sum + r.grossEarning, 0));
+          const bonus = round2(rs.reduce((sum, r) => sum + (r.jtBonusAmount ?? 0), 0));
+          const packages = rs.reduce((sum, r) => sum + r.packages, 0);
+          const net = netWithFuel(rs, fuelStats);
           return (
-            <p key={p} className="row-line">
-              <span className={`badge platform-${p}`}>{PLATFORM_LABEL[p]}</span>
-              <span>{rs.length} registros · {rs.reduce((s, r) => s + r.packages, 0)} pacotes</span>
-              <strong>{brl(round2(rs.reduce((s, r) => s + r.grossEarning, 0)))}</strong>
-            </p>
+            <AccCard
+              key={p}
+              open={openPlatform === p}
+              onToggle={() => setOpenPlatform(openPlatform === p ? null : p)}
+              head={
+                <>
+                  <PlatformSeal platform={p} />
+                  <span className="acc-main">
+                    <strong className="acc-title">{PLATFORM_LABEL[p]}</strong>
+                    <span className="acc-sub">{rs.length} registros · {packages.toLocaleString('pt-BR')} pacotes</span>
+                  </span>
+                  <span className="acc-side">
+                    <strong className="acc-value">{brl(gross)}</strong>
+                    <span className="acc-sub">total bruto</span>
+                  </span>
+                </>
+              }
+            >
+              <DetailGrid>
+                <DetailBox label="Registros">{rs.length}</DetailBox>
+                <DetailBox label="Pacotes">{packages.toLocaleString('pt-BR')}</DetailBox>
+                <DetailBox label="Bônus">{brl(bonus)}</DetailBox>
+                <DetailBox label="Média por registro">{brl(rs.length ? round2(gross / rs.length) : 0)}</DetailBox>
+                <DetailBox label="Bruto">{brl(gross)}</DetailBox>
+                <DetailBox label="Líquido" strong>{brl(net.hasFuel ? net.net : gross)}</DetailBox>
+              </DetailGrid>
+            </AccCard>
           );
         })}
-      </div>
+      </ul>
 
       <div className="card">
         <h3>Dados</h3>

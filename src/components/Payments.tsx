@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { PLATFORM_LABEL, type DeliveryRecord, type FuelFill, type PaymentMarks, type Platform } from '../types';
-import { brl, formatDateBR } from '../lib/format';
+import { brl, formatDateBR, formatDateLong } from '../lib/format';
 import { groupPayments, totalsToReceive } from '../lib/payments';
 import { computeFuelStats } from '../lib/fuel';
+import { AccCard, DetailBox, DetailGrid, PlatformSeal } from './ui';
 
 type PlatformFilter = 'all' | Platform;
 type StatusFilter = 'all' | 'open' | 'paid';
@@ -17,6 +18,7 @@ interface Props {
 export default function Payments({ records, fuelFills, marks, onTogglePaid }: Props) {
   const [platform, setPlatform] = useState<PlatformFilter>('all');
   const [status, setStatus] = useState<StatusFilter>('all');
+  const [openKey, setOpenKey] = useState<string | null>(null);
   const groups = groupPayments(records, marks, computeFuelStats(fuelFills, records));
   const totals = totalsToReceive(groups);
   const filtered = groups.filter(
@@ -28,7 +30,7 @@ export default function Payments({ records, fuelFills, marks, onTogglePaid }: Pr
   return (
     <section>
       <h2 className="section-title">Pagamentos</h2>
-      <p className="hint">Recebimentos quinzenais por transportadora, já descontando o combustível</p>
+      <p className="section-sub">Recebimentos quinzenais por transportadora, já descontando o combustível</p>
 
       <div className="card total-receive">
         <span>TOTAL A RECEBER (LÍQUIDO){totals.fuelEstimated ? ' (estimativa)' : ''}</span>
@@ -60,26 +62,51 @@ export default function Payments({ records, fuelFills, marks, onTogglePaid }: Pr
       ) : (
         <ul className="record-list">
           {filtered.map((g) => (
-            <li key={g.key} className="card record">
-              <div className="record-main">
-                <strong>{formatDateBR(g.periodStart)} a {formatDateBR(g.periodEnd)}</strong>
-                <span className={`badge platform-${g.platform}`}>{PLATFORM_LABEL[g.platform]}</span>
-                <span>{g.packages} pacotes · vence em {formatDateBR(g.dueDate)}</span>
-                <span className={g.paid ? 'status paid' : 'status open'}>{g.paid ? 'Pago' : 'A receber'}</span>
-              </div>
-              <div className="record-side">
-                <strong>{brl(g.net)}</strong>
-                <span className="record-fuel">
-                  líquido{g.fuelEstimated ? ' (estimativa)' : ''} · bruto {brl(g.gross)}
-                  {g.hasFuel
-                    ? <> · combustível{g.fuelEstimated ? ' estimado' : ''} −{brl(g.fuel)}</>
-                    : <> · sem desconto de combustível (registre abastecimentos)</>}
-                </span>
-                <button className="btn small" onClick={() => void onTogglePaid(g.key, !g.paid)}>
+            <AccCard
+              key={g.key}
+              open={openKey === g.key}
+              onToggle={() => setOpenKey(openKey === g.key ? null : g.key)}
+              head={
+                <>
+                  <PlatformSeal platform={g.platform} />
+                  <span className="acc-main">
+                    <strong className="acc-title wrap">
+                      {formatDateLong(g.periodStart)} a {formatDateLong(g.periodEnd)}
+                    </strong>
+                    <span className="acc-sub">
+                      {PLATFORM_LABEL[g.platform]} · {g.packages.toLocaleString('pt-BR')} pacotes · vence {formatDateLong(g.dueDate)}
+                    </span>
+                  </span>
+                  <span className="acc-side">
+                    <strong className="acc-value">{brl(g.net)}</strong>
+                    <span className={g.paid ? 'status paid' : 'status open'}>
+                      {g.paid ? 'Pago' : 'A receber'}
+                    </span>
+                  </span>
+                </>
+              }
+            >
+              <DetailGrid>
+                <DetailBox label="Empresa">{PLATFORM_LABEL[g.platform]}</DetailBox>
+                <DetailBox label="Vencimento">{formatDateBR(g.dueDate)}</DetailBox>
+                <DetailBox label="Pacotes">{g.packages.toLocaleString('pt-BR')}</DetailBox>
+                <DetailBox label="Registros">{g.records.length}</DetailBox>
+                <DetailBox label="Bruto">{brl(g.gross)}</DetailBox>
+                <DetailBox label={g.fuelEstimated ? 'Combustível (estimado)' : 'Combustível'}>
+                  {g.hasFuel ? `−${brl(g.fuel)}` : 'sem desconto'}
+                </DetailBox>
+                <DetailBox label="Líquido" strong>{brl(g.net)}</DetailBox>
+                <DetailBox label="Status">{g.paid ? 'Pago' : 'A receber'}</DetailBox>
+              </DetailGrid>
+              <div className="acc-actions">
+                <button
+                  className={`btn acc-btn${g.paid ? '' : ' primary'}`}
+                  onClick={() => void onTogglePaid(g.key, !g.paid)}
+                >
                   {g.paid ? 'Desmarcar pago' : 'Marcar como pago'}
                 </button>
               </div>
-            </li>
+            </AccCard>
           ))}
         </ul>
       )}

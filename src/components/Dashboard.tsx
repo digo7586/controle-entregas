@@ -2,12 +2,16 @@ import { PLATFORM_LABEL, type DeliveryRecord, type FuelFill, type PaymentMarks, 
 import { addDays, brl, formatDayShort, round2, todayISO, weekStart } from '../lib/format';
 import { groupPayments, periodOf, totalsToReceive } from '../lib/payments';
 import { computeFuelStats, dayFuelCost, netWithFuel, type FuelStats } from '../lib/fuel';
+import { useState } from 'react';
+import RecordCard from './RecordCard';
 
 interface Props {
   records: DeliveryRecord[];
   marks: PaymentMarks;
   fuelFills: FuelFill[];
   goRegister: () => void;
+  onEdit: (record: DeliveryRecord) => void;
+  onDelete: (id: string) => Promise<void>;
 }
 
 const sum = (rs: DeliveryRecord[], f: (r: DeliveryRecord) => number) =>
@@ -31,7 +35,8 @@ function PeriodCard({ label, records, fuelStats }: {
   );
 }
 
-export default function Dashboard({ records, marks, fuelFills, goRegister }: Props) {
+export default function Dashboard({ records, marks, fuelFills, goRegister, onEdit, onDelete }: Props) {
+  const [openId, setOpenId] = useState<string | null>(null);
   const fuelStats = computeFuelStats(fuelFills, records);
   const today = todayISO();
   const week = weekStart(today);
@@ -111,6 +116,25 @@ export default function Dashboard({ records, marks, fuelFills, goRegister }: Pro
           );
         })}
       </div>
+
+      <h3 className="list-title">Últimos dias</h3>
+      <ul className="record-list">
+        {[...records]
+          .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))
+          .slice(0, 5)
+          .map((r) => (
+            <RecordCard
+              key={r.id}
+              record={r}
+              all={records}
+              fuelStats={fuelStats}
+              open={openId === r.id}
+              onToggle={() => setOpenId(openId === r.id ? null : r.id)}
+              onEdit={onEdit}
+              onDelete={onDelete}
+            />
+          ))}
+      </ul>
 
       <div className="card">
         <h3>{dayHasFuel ? `Lucro líquido${dayEstimated ? ' (estimativa)' : ''}` : 'Ganhos (bruto)'} — últimos 7 dias</h3>

@@ -279,3 +279,92 @@ li.record:not(.card):last-child { border-bottom: 0; padding-bottom: 0; }
   color: var(--red); background: var(--redbg); border: 1px solid #f3c2c2;
   border-radius: 14px; padding: 11px 13px; font-size: 0.9rem; overflow-wrap: anywhere;
 }
+
+/* Layout do app antigo (Lovable) com pele Meu Bolso */
+.section-sub { color: var(--muted); margin: 0 0 14px; font-size: 0.92rem; }
+.list-title { margin: 18px 0 10px; font-size: 1.05rem; font-weight: 800; }
+
+/* 3 resumos compactos: valor nunca quebra no meio */
+.summary-3 { gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mini-stat { padding: 13px 12px; display: flex; flex-direction: column; gap: 3px; }
+.mini-label {
+  color: var(--muted); font-size: 0.72rem; font-weight: 700;
+  letter-spacing: 0.07em; text-transform: uppercase; white-space: nowrap;
+}
+.mini-value {
+  font-size: clamp(0.85rem, 4.1vw, 1.15rem); font-weight: 800;
+  letter-spacing: -0.03em; white-space: nowrap; line-height: 1.15;
+}
+.stat-value { white-space: nowrap; overflow-wrap: normal; font-size: clamp(1rem, 4.6vw, 1.4rem); }
+.hero-value, .total-receive strong { white-space: nowrap; overflow-wrap: normal; }
+
+/* Card compacto clicável (accordion) */
+.acc-card { padding: 0; margin-bottom: 10px; overflow: hidden; }
+.acc-head {
+  width: 100%; display: flex; align-items: center; gap: 12px;
+  background: none; border: 0; text-align: left; color: inherit;
+  padding: 14px 14px 14px 16px; min-width: 0;
+}
+.acc-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.acc-title { font-size: 1rem; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acc-sub { color: var(--muted); font-size: 0.84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acc-side {
+  flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
+  text-align: right;
+}
+.acc-value {
+  font-size: 1.05rem; font-weight: 800; color: var(--green-2);
+  letter-spacing: -0.02em; white-space: nowrap;
+}
+.acc-chev { flex: none; display: grid; place-items: center; color: var(--muted); transition: transform 0.25s ease; }
+.acc-card.open .acc-chev { transform: rotate(180deg); }
+.acc-body {
+  display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.28s ease;
+}
+.acc-card.open .acc-body { grid-template-rows: 1fr; }
+.acc-body-inner { overflow: hidden; min-height: 0; }
+.acc-card.open .acc-body-inner { padding: 2px 14px 14px; }
+.acc-actions { display: flex; gap: 10px; margin-top: 12px; }
+.acc-btn {
+  flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 12px 10px; border-radius: 14px;
+}
+
+/* Selo da transportadora (quadrado arredondado, como no antigo) */
+.seal {
+  flex: none; display: grid; place-items: center;
+  min-width: 54px; height: 54px; padding: 0 8px; border-radius: 16px;
+  font-weight: 800; font-size: 0.9rem; letter-spacing: -0.01em;
+}
+.seal.platform-imile { background: var(--mint); color: var(--green-2); }
+.seal.platform-jt { background: #dbeafe; color: #1d4ed8; }
+.seal-fuel { background: var(--mint); color: var(--green-2); min-width: 54px; }
+.bonus-seal {
+  flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px;
+  background: #dbeafe; color: #1d4ed8; border-radius: 12px;
+  padding: 6px 10px; font-weight: 800; font-size: 0.82rem; white-space: nowrap;
+}
+.bonus-seal small { font-size: 0.62rem; letter-spacing: 0.08em; font-weight: 700; }
+
+/* Grade de detalhes 2 colunas (caixinhas do antigo) */
+.detail-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+}
+.detail-box {
+  background: #f3f0e8; border-radius: 14px; padding: 11px 13px;
+  display: flex; flex-direction: column; gap: 3px; min-width: 0;
+}
+.detail-label {
+  color: var(--muted); font-size: 0.68rem; font-weight: 700;
+  letter-spacing: 0.07em; text-transform: uppercase; overflow-wrap: anywhere;
+}
+.detail-value { font-weight: 700; font-size: 0.98rem; overflow-wrap: anywhere; }
+.detail-value.strong { color: var(--green-2); font-weight: 800; white-space: nowrap; }
+
+@media (max-width: 380px) {
+  .seal { min-width: 48px; height: 48px; font-size: 0.82rem; }
+  .acc-head { gap: 9px; padding: 12px 10px 12px 12px; }
+  .bonus-seal { padding: 5px 7px; font-size: 0.76rem; }
+}
+
+.acc-title.wrap { white-space: normal; overflow: visible; }

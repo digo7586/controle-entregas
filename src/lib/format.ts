@@ -22,6 +22,17 @@ export const formatDateBR = (iso: string): string =>
 export const formatDayShort = (iso: string): string =>
   parseISO(iso).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
 
+/** '2026-12-10' -> '10 dez 2026' (data por extenso do app antigo). */
+export const formatDateLong = (iso: string): string =>
+  parseISO(iso)
+    .toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })
+    .replace(/ de /g, ' ')
+    .replace(/\./g, '');
+
+/** Número pt-BR com casas fixas (km, litros). */
+export const fmtNum = (v: number, digits = 1): string =>
+  v.toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
 export function addDays(iso: string, days: number): string {
   const d = parseISO(iso);
   d.setDate(d.getDate() + days);
