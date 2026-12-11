@@ -76,9 +76,6 @@ function LoginScreen({ onLogin }: { onLogin: (user: SessionUser) => void }) {
   return (
     <div className="login-wrap">
       <div className="card login-card">
-        <span className="login-logo" aria-hidden>
-          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 18H3c-.6 0-1-.4-1-1V7c0-.6.4-1 1-1h10c.6 0 1 .4 1 1v11" /><path d="M14 9h4l4 4v4c0 .6-.4 1-1 1h-2" /><circle cx="7" cy="18" r="2" /><circle cx="17" cy="18" r="2" /></svg>
-        </span>
         <h1>Controle de Entregas</h1>
         <p className="hint">
           Entre com sua conta Google para ver suas entregas em qualquer aparelho.
@@ -94,7 +91,6 @@ function LoginScreen({ onLogin }: { onLogin: (user: SessionUser) => void }) {
         )}
         {busy && <p className="hint">Entrando… (a primeira vez pode demorar, o servidor acorda)</p>}
         {error && <p className="login-warning" role="alert">{error}</p>}
-        <p className="login-foot">iMile · J&amp;T — entregas, recebimentos e combustível num só lugar</p>
       </div>
     </div>
   );
@@ -157,9 +153,6 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     return (
       <div className="login-wrap">
         <div className="card login-card">
-        <span className="login-logo" aria-hidden>
-          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 18H3c-.6 0-1-.4-1-1V7c0-.6.4-1 1-1h10c.6 0 1 .4 1 1v11" /><path d="M14 9h4l4 4v4c0 .6-.4 1-1 1h-2" /><circle cx="7" cy="18" r="2" /><circle cx="17" cy="18" r="2" /></svg>
-        </span>
           <h1>Controle de Entregas</h1>
           <p className="login-warning" role="alert">{checkError}</p>
           <button className="btn primary" onClick={() => void check()}>Tentar de novo</button>

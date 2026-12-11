@@ -91,37 +91,8 @@ export default function App() {
     setTab('historico');
   }
 
-  const navButton = (t: (typeof TABS)[number], className: string) => (
-    <button
-      key={t.id}
-      className={tab === t.id ? `${className} active` : className}
-      onClick={() => { setTab(t.id); if (t.id !== 'registrar') setEditing(null); }}
-      aria-current={tab === t.id ? 'page' : undefined}
-    >
-      <span className="tab-icon" aria-hidden>{t.icon}</span>
-      <span className="tab-label">{t.label}</span>
-    </button>
-  );
-
   return (
     <div className="app">
-      <aside className="sidebar">
-        <div className="sidebar-brand">
-          <span className="app-logo" aria-hidden>
-            <Icon><path d="M5 18H3c-.6 0-1-.4-1-1V7c0-.6.4-1 1-1h10c.6 0 1 .4 1 1v11" /><path d="M14 9h4l4 4v4c0 .6-.4 1-1 1h-2" /><circle cx="7" cy="18" r="2" /><circle cx="17" cy="18" r="2" /></Icon>
-          </span>
-          <span>
-            <strong>Controle de Entregas</strong>
-            <span>Suas entregas e rendimentos</span>
-          </span>
-        </div>
-        <nav className="sidebar-nav" aria-label="Navegação principal">
-          {TABS.map((t) => navButton(t, 'side-link'))}
-        </nav>
-        <p className="sidebar-foot">iMile · J&amp;T — dados salvos na nuvem</p>
-      </aside>
-
-      <div className="app-body">
       <header className="app-header">
         <span className="app-logo" aria-hidden>
           <Icon><path d="M5 18H3c-.6 0-1-.4-1-1V7c0-.6.4-1 1-1h10c.6 0 1 .4 1 1v11" /><path d="M14 9h4l4 4v4c0 .6-.4 1-1 1h-2" /><circle cx="7" cy="18" r="2" /><circle cx="17" cy="18" r="2" /></Icon>
@@ -137,10 +108,7 @@ export default function App() {
           <p className="slow-banner" role="status">Acordando o servidor… pode levar até um minuto na primeira vez.</p>
         )}
         {loading ? (
-          <div aria-busy="true" aria-label={slow ? 'Acordando o servidor…' : 'Carregando…'}>
-            {slow && <p className="slow-banner" role="status">Acordando o servidor… pode levar até um minuto na primeira vez.</p>}
-            <div className="skeleton" /><div className="skeleton" /><div className="skeleton" />
-          </div>
+          <p className="empty-line">{slow ? 'Acordando o servidor…' : 'Carregando…'}</p>
         ) : loadError ? (
           <div className="card login-card">
             <p className="login-warning" role="alert">{loadError}</p>
@@ -219,9 +187,18 @@ export default function App() {
       </main>
 
       <nav className="tabbar" aria-label="Navegação principal">
-        {TABS.map((t) => navButton(t, 'tab'))}
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            className={tab === t.id ? 'tab active' : 'tab'}
+            onClick={() => { setTab(t.id); if (t.id !== 'registrar') setEditing(null); }}
+            aria-current={tab === t.id ? 'page' : undefined}
+          >
+            <span className="tab-icon" aria-hidden>{t.icon}</span>
+            <span className="tab-label">{t.label}</span>
+          </button>
+        ))}
       </nav>
-      </div>
     </div>
   );
 }

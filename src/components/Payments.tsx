@@ -3,7 +3,7 @@ import { PLATFORM_LABEL, type DeliveryRecord, type FuelFill, type PaymentMarks, 
 import { brl, formatDateBR, formatDateLong, quinzenaLabel } from '../lib/format';
 import { groupPayments, totalsToReceive } from '../lib/payments';
 import { computeFuelStats } from '../lib/fuel';
-import { AccCard, DetailBox, DetailGrid, MiniStats, PlatformSeal } from './ui';
+import { AccCard, DetailBox, DetailGrid, PlatformSeal } from './ui';
 
 type PlatformFilter = 'all' | Platform;
 type StatusFilter = 'all' | 'open' | 'paid';
@@ -21,8 +21,6 @@ export default function Payments({ records, fuelFills, marks, onTogglePaid }: Pr
   const [openKey, setOpenKey] = useState<string | null>(null);
   const groups = groupPayments(records, marks, computeFuelStats(fuelFills, records));
   const totals = totalsToReceive(groups);
-  const receivedNet = groups.filter((g) => g.paid).reduce((sum, g) => sum + g.net, 0);
-  const openCount = groups.filter((g) => !g.paid).length;
   const filtered = groups.filter(
     (g) =>
       (platform === 'all' || g.platform === platform) &&
@@ -31,12 +29,8 @@ export default function Payments({ records, fuelFills, marks, onTogglePaid }: Pr
 
   return (
     <section>
-      <div className="page-head">
-        <div className="page-head-main">
-          <h2 className="section-title">Pagamentos</h2>
-          <p className="section-sub">Recebimentos quinzenais por transportadora, já descontando o combustível</p>
-        </div>
-      </div>
+      <h2 className="section-title">Pagamentos</h2>
+      <p className="section-sub">Recebimentos quinzenais por transportadora, já descontando o combustível</p>
 
       <div className="card total-receive">
         <span>TOTAL A RECEBER (LÍQUIDO){totals.fuelEstimated ? ' (estimativa)' : ''}</span>
@@ -52,27 +46,19 @@ export default function Payments({ records, fuelFills, marks, onTogglePaid }: Pr
         )}
       </div>
 
-      <MiniStats items={[
-        { label: 'A receber', value: brl(totals.net) },
-        { label: 'Recebido', value: brl(receivedNet) },
-        { label: 'Pendentes', value: String(openCount) },
-      ]} />
-
-      <div className="filter-row">
-        <div className="segmented filters" role="group" aria-label="Filtrar por transportadora">
-          {([['all', 'Todos'], ['imile', 'iMile'], ['jt', 'J&T']] as [PlatformFilter, string][]).map(([v, l]) => (
-            <button key={v} className={platform === v ? 'seg active' : 'seg'} onClick={() => setPlatform(v)}>{l}</button>
-          ))}
-        </div>
-        <div className="segmented filters" role="group" aria-label="Filtrar por status">
-          {([['all', 'Todos'], ['open', 'A receber'], ['paid', 'Pago']] as [StatusFilter, string][]).map(([v, l]) => (
-            <button key={v} className={status === v ? 'seg active' : 'seg'} onClick={() => setStatus(v)}>{l}</button>
-          ))}
-        </div>
+      <div className="segmented filters">
+        {([['all', 'Todos'], ['imile', 'iMile'], ['jt', 'J&T']] as [PlatformFilter, string][]).map(([v, l]) => (
+          <button key={v} className={platform === v ? 'seg active' : 'seg'} onClick={() => setPlatform(v)}>{l}</button>
+        ))}
+      </div>
+      <div className="segmented filters">
+        {([['all', 'Todos'], ['open', 'A receber'], ['paid', 'Pago']] as [StatusFilter, string][]).map(([v, l]) => (
+          <button key={v} className={status === v ? 'seg active' : 'seg'} onClick={() => setStatus(v)}>{l}</button>
+        ))}
       </div>
 
       {filtered.length === 0 ? (
-        <div className="card empty"><h3>Nenhum pagamento encontrado</h3><p>Troque os filtros acima para ver outras quinzenas.</p></div>
+        <p className="empty-line">Nenhum pagamento encontrado.</p>
       ) : (
         <ul className="record-list">
           {filtered.map((g) => (

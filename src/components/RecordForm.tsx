@@ -78,8 +78,6 @@ export default function RecordForm({ settings, editing, onSave, onCancelEdit }: 
       <p className="section-sub">Um dia de entregas por registro</p>
       <div className="card form-card">
       <form onSubmit={submit}>
-        <fieldset className="form-group">
-          <legend>Identificação</legend>
         <label>
           Data
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
@@ -100,10 +98,7 @@ export default function RecordForm({ settings, editing, onSave, onCancelEdit }: 
             ))}
           </div>
         </fieldset>
-        </fieldset>
 
-        <fieldset className="form-group">
-          <legend>Entregas</legend>
         <div className="grid cards-2">
           <label>
             Quantos pacotes saíram?
@@ -115,12 +110,6 @@ export default function RecordForm({ settings, editing, onSave, onCancelEdit }: 
             <input type="number" min="0" inputMode="numeric" value={packages}
               onChange={(e) => setPackages(e.target.value)} placeholder="Ex.: 95" required />
           </label>
-        </div>
-        </fieldset>
-
-        <fieldset className="form-group">
-          <legend>Operação</legend>
-        <div className="grid cards-2">
           <label>
             Km rodados (opcional)
             <input type="number" min="0" step="0.1" inputMode="decimal" value={km}
@@ -132,7 +121,6 @@ export default function RecordForm({ settings, editing, onSave, onCancelEdit }: 
               onChange={(e) => setFuelCost(e.target.value)} placeholder="Ex.: 35,00" />
           </label>
         </div>
-        </fieldset>
 
         <p className="hint">Valor por pacote: {brl(rate)}</p>
 
@@ -147,8 +135,6 @@ export default function RecordForm({ settings, editing, onSave, onCancelEdit }: 
 
         {(validation || error) && <p className="alert" role="alert">{validation || error}</p>}
 
-        <fieldset className="form-group">
-          <legend>Resultado financeiro</legend>
         <DetailGrid>
           <DetailBox label="Valor por pacote">{brl(rate)}</DetailBox>
           <DetailBox label="Valor dos pacotes">{brl(packagesValue)}</DetailBox>
@@ -158,7 +144,6 @@ export default function RecordForm({ settings, editing, onSave, onCancelEdit }: 
           {fuel > 0 && <DetailBox label="Combustível">−{brl(fuel)}</DetailBox>}
           {fuel > 0 && <DetailBox label="Líquido do dia" strong>{brl(net)}</DetailBox>}
         </DetailGrid>
-        </fieldset>
 
         <div className="actions">
           {editing && <button type="button" className="btn" onClick={onCancelEdit}>Cancelar</button>}
