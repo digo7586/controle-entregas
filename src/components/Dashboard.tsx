@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import {
-  PLATFORM_LABEL, sumBonus,
+  PLATFORM_LABEL,
   type DeliveryRecord, type FuelFill, type PaymentMarks, type Platform,
 } from '../types';
 import { addDays, brl, parseISO, quinzenaLabel, round2, todayISO, weekStart } from '../lib/format';
@@ -41,24 +41,19 @@ const CalendarIcon = () => (
 );
 
 /** Card empilhado do Início antigo: ícone em quadrado + rótulo/valor/sub. */
-function SummaryCard({ icon, label, records, sub, fuelStats }: {
+function SummaryCard({ icon, label, records, fuelStats }: {
   icon: ReactNode;
   label: string;
   records: DeliveryRecord[];
-  sub: string;
   fuelStats: FuelStats;
 }) {
-  const { gross, fuel, net, estimated, hasFuel } = netWithFuel(records, fuelStats);
+  const { gross, net, hasFuel } = netWithFuel(records, fuelStats);
   return (
     <div className="card summary-card">
       <span className="summary-icon" aria-hidden>{icon}</span>
       <span className="summary-main">
         <span className="summary-label">{label}</span>
         <strong className="summary-value">{brl(hasFuel ? net : gross)}</strong>
-        <span className="summary-sub">
-          {sub}
-          {hasFuel ? ` · líquido${estimated ? ' (estimativa)' : ''}, bruto ${brl(gross)} − combustível ${brl(fuel)}` : ''}
-        </span>
       </span>
     </div>
   );
@@ -97,14 +92,9 @@ export default function Dashboard({ records, marks, fuelFills, goRegister }: Pro
     return true;
   };
   const periodRecords = records.filter(inPeriod);
-  const periodLabel = {
-    all: 'Todos os períodos', '30d': 'Últimos 30 dias', month: 'Este mês', year: 'Este ano',
-  }[period];
-
   const todayRecords = records.filter((r) => r.date === today);
   const weekRecords = records.filter((r) => r.date >= week && r.date <= addDays(week, 6));
   const quinzenaRecords = records.filter((r) => r.date >= quinzena.start && r.date <= quinzena.end);
-  const quinzenaAtualLabel = quinzenaLabel(quinzena.start);
 
   // Próximo pagamento de cada transportadora (quinzena aberta que vence antes).
   const nextPayments = (['imile', 'jt'] as Platform[])
@@ -151,37 +141,24 @@ export default function Dashboard({ records, marks, fuelFills, goRegister }: Pro
 
       <SummaryCard
         icon={<DollarIcon />} label="HOJE" records={todayRecords} fuelStats={fuelStats}
-        sub={`${todayRecords.reduce((s, r) => s + r.packages, 0).toLocaleString('pt-BR')} pacotes`}
       />
       <SummaryCard
         icon={<TrendIcon />} label="SEMANA" records={weekRecords} fuelStats={fuelStats}
-        sub="Total semanal"
       />
       <SummaryCard
         icon={<BoxIcon />} label="QUINZENA ATUAL" records={quinzenaRecords} fuelStats={fuelStats}
-        sub={quinzenaAtualLabel}
       />
       <SummaryCard
         icon={<TrendIcon />} label="TOTAL GERAL" records={periodRecords} fuelStats={fuelStats}
-        sub={`${periodRecords.reduce((s, r) => s + r.packages, 0).toLocaleString('pt-BR')} pacotes${period === 'all' ? '' : ` · ${periodLabel.toLowerCase()}`}`}
       />
 
       <div className="grid cards-2 platform-cards">
         {(['imile', 'jt'] as Platform[]).map((p) => {
-          const rs = periodRecords.filter((r) => r.platform === p);
           const t = totalsToReceive(groups, p);
           return (
             <div key={p} className="card platform-card">
               <strong className={`platform-name platform-${p}`}>{PLATFORM_LABEL[p]}</strong>
-              <span className="summary-sub">A receber{t.hasFuel ? ` · líquido${t.fuelEstimated ? ' (estimativa)' : ''}` : ''}</span>
               <strong className="platform-value">{brl(t.net)}</strong>
-              <span className="summary-sub">
-                {rs.reduce((s, r) => s + r.packages, 0).toLocaleString('pt-BR')} pacotes
-              </span>
-              <span className="summary-sub">Bônus: {brl(sumBonus(rs))}</span>
-              {t.hasFuel && (
-                <span className="summary-sub">bruto {brl(t.gross)} − combustível {brl(t.fuel)}</span>
-              )}
             </div>
           );
         })}
