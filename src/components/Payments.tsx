@@ -30,18 +30,14 @@ export default function Payments({ records, fuelFills, marks, onTogglePaid }: Pr
   return (
     <section>
       <h2 className="section-title">Pagamentos</h2>
-      <p className="section-sub">Recebimentos quinzenais por transportadora, já descontando o combustível</p>
+      <p className="section-sub">Recebimentos quinzenais por transportadora (valor bruto a receber)</p>
 
       <div className="card total-receive">
-        <span>TOTAL A RECEBER (LÍQUIDO){totals.fuelEstimated ? ' (estimativa)' : ''}</span>
-        <strong>{brl(totals.net)}</strong>
-        {totals.hasFuel ? (
+        <span>TOTAL A RECEBER (BRUTO)</span>
+        <strong>{brl(totals.gross)}</strong>
+        {totals.hasFuel && (
           <span className="total-receive-sub">
-            Bruto {brl(totals.gross)} · Combustível{totals.fuelEstimated ? ' estimado' : ''} −{brl(totals.fuel)}
-          </span>
-        ) : (
-          <span className="total-receive-sub">
-            Bruto {brl(totals.gross)} · sem desconto de combustível (registre abastecimentos)
+            Combustível{totals.fuelEstimated ? ' estimado' : ''} no período: {brl(totals.fuel)} (só informativo, não desconta)
           </span>
         )}
       </div>
@@ -78,7 +74,7 @@ export default function Payments({ records, fuelFills, marks, onTogglePaid }: Pr
                     </span>
                   </span>
                   <span className="acc-side">
-                    <strong className="acc-value">{brl(g.net)}</strong>
+                    <strong className="acc-value">{brl(g.gross)}</strong>
                     <span className={g.paid ? 'status paid' : 'status open'}>
                       {g.paid ? 'Pago' : 'A receber'}
                     </span>
@@ -92,11 +88,10 @@ export default function Payments({ records, fuelFills, marks, onTogglePaid }: Pr
                 <DetailBox label="Vencimento">{formatDateBR(g.dueDate)}</DetailBox>
                 <DetailBox label="Pacotes">{g.packages.toLocaleString('pt-BR')}</DetailBox>
                 <DetailBox label="Registros">{g.records.length}</DetailBox>
-                <DetailBox label="Bruto">{brl(g.gross)}</DetailBox>
-                <DetailBox label={g.fuelEstimated ? 'Combustível (estimado)' : 'Combustível'}>
-                  {g.hasFuel ? `−${brl(g.fuel)}` : 'sem desconto'}
+                <DetailBox label="Bruto a receber" strong>{brl(g.gross)}</DetailBox>
+                <DetailBox label={g.fuelEstimated ? 'Combustível (estimado, informativo)' : 'Combustível (informativo)'}>
+                  {g.hasFuel ? brl(g.fuel) : '—'}
                 </DetailBox>
-                <DetailBox label="Líquido" strong>{brl(g.net)}</DetailBox>
                 <DetailBox label="Status">{g.paid ? 'Pago' : 'A receber'}</DetailBox>
               </DetailGrid>
               <div className="acc-actions">
@@ -113,7 +108,7 @@ export default function Payments({ records, fuelFills, marks, onTogglePaid }: Pr
       )}
 
       <footer className="rules">
-        <p>O líquido é o bruto menos o combustível do período (manual, ou estimado pelos abastecimentos/km). Com iMile e J&T no mesmo dia, o combustível do dia é dividido proporcional ao bruto de cada uma.</p>
+        <p>Os valores são brutos: é quanto você vai receber. O combustível aparece só como informação e não desconta de nenhum valor.</p>
         <p><strong>iMile:</strong> dias 1–15 pagos dia 25 do mês seguinte; dias 16–fim pagos dia 10 do segundo mês seguinte.</p>
         <p><strong>J&T:</strong> dias 1–15 pagos dia 30 do mesmo mês (ou último dia); dias 16–fim pagos dia 15 do mês seguinte.</p>
       </footer>

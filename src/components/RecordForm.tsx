@@ -38,7 +38,6 @@ export default function RecordForm({ settings, editing, onSave, onCancelEdit }: 
     : 0;
   const packagesValue = round2(delivered * rate);
   const gross = round2(packagesValue + bonusAmount);
-  const net = round2(gross - fuel);
 
   const validation = useMemo(() => {
     if (out !== undefined && delivered > out) return 'Entregues não pode ser maior que os pacotes que saíram.';
@@ -116,7 +115,7 @@ export default function RecordForm({ settings, editing, onSave, onCancelEdit }: 
               onChange={(e) => setKm(e.target.value)} placeholder="Ex.: 42,5" />
           </label>
           <label>
-            Combustível R$ (opcional — em branco, estima pelos abastecimentos)
+            Combustível R$ (opcional, só informativo — não desconta do total)
             <input type="number" min="0" step="0.01" inputMode="decimal" value={fuelCost}
               onChange={(e) => setFuelCost(e.target.value)} placeholder="Ex.: 35,00" />
           </label>
@@ -141,8 +140,7 @@ export default function RecordForm({ settings, editing, onSave, onCancelEdit }: 
           <DetailBox label="Bônus">{brl(bonusAmount)}</DetailBox>
           <DetailBox label="Total do dia" strong>{brl(gross)}</DetailBox>
           {km !== '' && <DetailBox label="Km rodados">{fmtNum(Number(km.replace(',', '.')) || 0)} km</DetailBox>}
-          {fuel > 0 && <DetailBox label="Combustível">−{brl(fuel)}</DetailBox>}
-          {fuel > 0 && <DetailBox label="Líquido do dia" strong>{brl(net)}</DetailBox>}
+          {fuel > 0 && <DetailBox label="Combustível (informativo)">{brl(fuel)}</DetailBox>}
         </DetailGrid>
 
         <div className="actions">

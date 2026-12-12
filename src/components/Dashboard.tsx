@@ -5,7 +5,7 @@ import {
 } from '../types';
 import { addDays, brl, parseISO, quinzenaLabel, round2, todayISO, weekStart } from '../lib/format';
 import { groupPayments, periodOf, totalsToReceive, type PaymentGroup } from '../lib/payments';
-import { computeFuelStats, dayFuelCost, netWithFuel, type FuelStats } from '../lib/fuel';
+import { computeFuelStats } from '../lib/fuel';
 import { SvgIcon } from './ui';
 
 interface Props {
@@ -41,19 +41,19 @@ const CalendarIcon = () => (
 );
 
 /** Card empilhado do Início antigo: ícone em quadrado + rótulo/valor/sub. */
-function SummaryCard({ icon, label, records, fuelStats }: {
+function SummaryCard({ icon, label, records }: {
   icon: ReactNode;
   label: string;
   records: DeliveryRecord[];
-  fuelStats: FuelStats;
 }) {
-  const { gross, net, hasFuel } = netWithFuel(records, fuelStats);
+  // Valor bruto (quanto vai receber); combustível é só informativo.
+  const gross = sum(records, (r) => r.grossEarning);
   return (
     <div className="card summary-card">
       <span className="summary-icon" aria-hidden>{icon}</span>
       <span className="summary-main">
         <span className="summary-label">{label}</span>
-        <strong className="summary-value">{brl(hasFuel ? net : gross)}</strong>
+        <strong className="summary-value">{brl(gross)}</strong>
       </span>
     </div>
   );
@@ -105,12 +105,9 @@ export default function Dashboard({ records, marks, fuelFills, goRegister }: Pro
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
 
   const last7 = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
-  const dayCosts = last7.map((day) => dayFuelCost(records.filter((r) => r.date === day), fuelStats));
-  const dayNet = last7.map((day, i) =>
-    round2(sum(records.filter((r) => r.date === day), (r) => r.grossEarning) - dayCosts[i].cost));
-  const dayHasFuel = dayCosts.some((d) => d.cost > 0);
-  const dayEstimated = dayCosts.some((d) => d.estimated && d.cost > 0);
-  const maxDay = Math.max(...dayNet, 0);
+  const dayGross = last7.map((day) =>
+    sum(records.filter((r) => r.date === day), (r) => r.grossEarning));
+  const maxDay = Math.max(...dayGross, 0);
   // Eixo em 4 degraus redondos, como no antigo (R$380/285/190/95/0).
   const axisMax = Math.max(100, Math.ceil(maxDay / 100) * 100);
   const axisSteps = [1, 0.75, 0.5, 0.25, 0].map((f) => Math.round(axisMax * f));
@@ -140,16 +137,16 @@ export default function Dashboard({ records, marks, fuelFills, goRegister }: Pro
       </label>
 
       <SummaryCard
-        icon={<DollarIcon />} label="HOJE" records={todayRecords} fuelStats={fuelStats}
+        icon={<DollarIcon />} label="HOJE" records={todayRecords}
       />
       <SummaryCard
-        icon={<TrendIcon />} label="SEMANA" records={weekRecords} fuelStats={fuelStats}
+        icon={<TrendIcon />} label="SEMANA" records={weekRecords}
       />
       <SummaryCard
-        icon={<BoxIcon />} label="QUINZENA ATUAL" records={quinzenaRecords} fuelStats={fuelStats}
+        icon={<BoxIcon />} label="QUINZENA ATUAL" records={quinzenaRecords}
       />
       <SummaryCard
-        icon={<TrendIcon />} label="TOTAL GERAL" records={periodRecords} fuelStats={fuelStats}
+        icon={<TrendIcon />} label="TOTAL GERAL" records={periodRecords}
       />
 
       <div className="grid cards-2 platform-cards">
@@ -158,7 +155,7 @@ export default function Dashboard({ records, marks, fuelFills, goRegister }: Pro
           return (
             <div key={p} className="card platform-card">
               <strong className={`platform-name platform-${p}`}>{PLATFORM_LABEL[p]}</strong>
-              <strong className="platform-value">{brl(t.net)}</strong>
+              <strong className="platform-value">{brl(t.gross)}</strong>
             </div>
           );
         })}
@@ -172,27 +169,27 @@ export default function Dashboard({ records, marks, fuelFills, goRegister }: Pro
               <span className="pay-band-icon" aria-hidden><CalendarIcon /></span>
               <span className="pay-band-main">
                 <strong>{PLATFORM_LABEL[g.platform].toUpperCase()} · {periodBandLabel(g)}</strong>
-                <span>{dueLongLabel(g.dueDate)}{g.hasFuel ? ` · líquido${g.fuelEstimated ? ' (estimativa)' : ''}` : ''}</span>
+                <span>{dueLongLabel(g.dueDate)}</span>
               </span>
-              <strong className="pay-band-value">{brl(g.net)}</strong>
+              <strong className="pay-band-value">{brl(g.gross)}</strong>
             </div>
           ))}
         </>
       )}
 
       <div className="card chart-card">
-        <h3>Lucro{dayHasFuel ? ` líquido${dayEstimated ? ' (estimativa)' : ''}` : ''} — Últimos 7 dias</h3>
+        <h3>Ganhos brutos — Últimos 7 dias</h3>
         <div className="chart-wrap">
           <div className="chart-axis" aria-hidden>
             {axisSteps.map((v) => <span key={v}>R${v.toLocaleString('pt-BR')}</span>)}
           </div>
-          <div className="chart" role="img" aria-label="Gráfico de lucro dos últimos 7 dias">
+          <div className="chart" role="img" aria-label="Gráfico de ganhos brutos dos últimos 7 dias">
             {last7.map((day, i) => (
               <div key={day} className="chart-col">
                 <div className="chart-track">
                   <div
                     className="chart-bar"
-                    style={{ height: `${Math.max(dayNet[i] > 0 ? 2 : 0, (dayNet[i] / axisMax) * 100)}%` }}
+                    style={{ height: `${Math.max(dayGross[i] > 0 ? 2 : 0, (dayGross[i] / axisMax) * 100)}%` }}
                   />
                 </div>
                 <span className="chart-label">
@@ -202,7 +199,6 @@ export default function Dashboard({ records, marks, fuelFills, goRegister }: Pro
             ))}
           </div>
         </div>
-        {!dayHasFuel && <p className="hint">Registre abastecimentos na aba Combustível para ver o lucro líquido estimado.</p>}
       </div>
     </section>
   );

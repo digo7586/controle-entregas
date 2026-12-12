@@ -71,12 +71,9 @@ export default function RecordCard({ record: r, all, fuelStats, open, onToggle, 
         <DetailBox label="Total do dia" strong>{brl(r.grossEarning)}</DetailBox>
         {r.km !== undefined && <DetailBox label="Km rodados">{fmtNum(r.km)} km</DetailBox>}
         {fuel.cost > 0 && (
-          <DetailBox label={fuel.estimated ? 'Combustível (estimado)' : 'Combustível'}>
-            −{brl(fuel.cost)}
+          <DetailBox label={fuel.estimated ? 'Combustível (estimado, informativo)' : 'Combustível (informativo)'}>
+            {brl(fuel.cost)}
           </DetailBox>
-        )}
-        {fuel.cost > 0 && (
-          <DetailBox label="Líquido do dia" strong>{brl(round2(r.grossEarning - fuel.cost))}</DetailBox>
         )}
       </DetailGrid>
       <div className="acc-actions">

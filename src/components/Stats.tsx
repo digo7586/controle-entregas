@@ -5,7 +5,6 @@ import {
   backupToJSON, download, parseImportCSV, parseImportJSON, recordsToCSV,
   type ImportedBackup,
 } from '../lib/transfer';
-import { computeFuelStats, netWithFuel } from '../lib/fuel';
 import SettingsScreen from './Settings';
 import { AccCard, DetailBox, DetailGrid, MiniStats, PlatformSeal } from './ui';
 import { useAuth } from '../auth/AuthGate';
@@ -26,8 +25,6 @@ export default function Stats({ records, fuelFills, settings, onImport, onSaveSe
   const [openPlatform, setOpenPlatform] = useState<Platform | null>(null);
   const totalPackages = records.reduce((s, r) => s + r.packages, 0);
   const totalValue = round2(records.reduce((s, r) => s + r.grossEarning, 0));
-  const fuelStats = computeFuelStats(fuelFills, records);
-  const { net: totalNet, estimated: netEstimated, hasFuel } = netWithFuel(records, fuelStats);
   const totalKm = round2(records.reduce((s, r) => s + (r.km ?? 0), 0));
   const totalBonus = sumBonus(records);
 
@@ -71,8 +68,8 @@ export default function Stats({ records, fuelFills, settings, onImport, onSaveSe
 
       <div className="grid cards-2">
         <div className="card stat">
-          <span className="stat-label">{hasFuel ? `Lucro líquido total${netEstimated ? ' (estimativa)' : ''}` : 'Média por registro'}</span>
-          <strong className="stat-value">{brl(hasFuel ? totalNet : records.length ? round2(totalValue / records.length) : 0)}</strong>
+          <span className="stat-label">Total bruto</span>
+          <strong className="stat-value">{brl(totalValue)}</strong>
           {totalKm > 0 && <span className="stat-sub">{totalKm.toLocaleString('pt-BR')} km rodados</span>}
         </div>
         <div className="card stat">
@@ -89,7 +86,6 @@ export default function Stats({ records, fuelFills, settings, onImport, onSaveSe
           const gross = round2(rs.reduce((sum, r) => sum + r.grossEarning, 0));
           const bonus = sumBonus(rs);
           const packages = rs.reduce((sum, r) => sum + r.packages, 0);
-          const net = netWithFuel(rs, fuelStats);
           return (
             <AccCard
               key={p}
@@ -114,8 +110,7 @@ export default function Stats({ records, fuelFills, settings, onImport, onSaveSe
                 <DetailBox label="Pacotes">{packages.toLocaleString('pt-BR')}</DetailBox>
                 <DetailBox label="Bônus">{brl(bonus)}</DetailBox>
                 <DetailBox label="Média por registro">{brl(rs.length ? round2(gross / rs.length) : 0)}</DetailBox>
-                <DetailBox label="Bruto">{brl(gross)}</DetailBox>
-                <DetailBox label="Líquido" strong>{brl(net.hasFuel ? net.net : gross)}</DetailBox>
+                <DetailBox label="Total bruto" strong>{brl(gross)}</DetailBox>
               </DetailGrid>
             </AccCard>
           );
