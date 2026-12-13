@@ -1,6 +1,9 @@
 // Gera os ícones PWA (PNG) sem dependências — roda no build.
+// Se os ícones oficiais (logo verde pacote+dinheiro neon) já existirem no
+// repo, NÃO sobrescreve: eles são a arte aprovada, este desenho é só
+// fallback para um clone sem os binários.
 import { deflateSync } from 'node:zlib';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -59,7 +62,11 @@ function pixel(u, v) {
   return [37, 99, 235, 255];
 }
 
-for (const size of [192, 512]) {
-  writeFileSync(join(outDir, `icon-${size}.png`), png(size, pixel));
+if (existsSync(join(outDir, 'icon-192.png')) && existsSync(join(outDir, 'icon-512.png'))) {
+  console.log('ícones oficiais já existem — mantidos');
+} else {
+  for (const size of [192, 512]) {
+    writeFileSync(join(outDir, `icon-${size}.png`), png(size, pixel));
+  }
+  console.log('ícones gerados (fallback)');
 }
-console.log('ícones gerados');

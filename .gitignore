@@ -28,5 +28,5 @@ dist-ssr
 .env.*
 !.env.example
 
-# ícones gerados no build
-public/icons/*.png
+# ícones oficiais do logo (versionados)
+# public/icons/*.png removido do ignore em 2026-12-13

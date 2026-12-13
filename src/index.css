@@ -45,11 +45,12 @@ img, svg { max-width: 100%; }
   padding: 18px 16px 4px;
 }
 .app-logo {
-  display: grid; place-items: center; flex: none;
+  display: grid; place-items: center; flex: none; overflow: hidden;
   width: 44px; height: 44px; border-radius: 14px; color: #fff;
-  background: linear-gradient(135deg, var(--hero-from), var(--hero-to));
+  background: #04150f;
   box-shadow: var(--shadow);
 }
+.app-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .app-title { min-width: 0; }
 .app-header h1 { margin: 0; font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; }
 .app-header p { margin: 1px 0 0; color: var(--muted); font-size: 0.88rem; }

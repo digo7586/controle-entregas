@@ -1,7 +1,7 @@
 /* Service worker: cache só do app shell/assets estáticos.
    NUNCA cachear /api/ — resposta de dados cacheada fazia a tela mostrar
    lista vazia mesmo depois de importar (bug 2026-12-11). */
-const CACHE = 'controle-entregas-v2';
+const CACHE = 'controle-entregas-v3';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {
