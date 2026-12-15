@@ -17,7 +17,12 @@ export default function RecordForm({ settings, editing, onSave, onCancelEdit }: 
   const [packages, setPackages] = useState(editing?.packages.toString() ?? '');
   const [km, setKm] = useState(editing?.km?.toString() ?? '');
   const [fuelCost, setFuelCost] = useState(editing?.fuelCost?.toString() ?? '');
-  const [bonusOn, setBonusOn] = useState(editing ? bonusAmountOf(editing) > 0 : false);
+  const [bonusOn, setBonusOn] = useState(false);
+  // Bônus manual (qualquer transportadora, ex.: iMile de domingo R$ 50).
+  // Ao editar, vem pré-preenchido com o bônus já existente no registro.
+  const [manualBonus, setManualBonus] = useState(
+    editing && bonusAmountOf(editing) > 0 ? String(bonusAmountOf(editing)) : '',
+  );
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -27,23 +32,29 @@ export default function RecordForm({ settings, editing, onSave, onCancelEdit }: 
   const delivered = packages === '' ? 0 : Number(packages);
   const fuel = fuelCost === '' ? 0 : Number(fuelCost.replace(',', '.'));
 
-  // Registro antigo com bônus (qualquer transportadora/valor) mantém o valor
-  // ao editar; bônus novo segue a regra J&T das Configurações.
-  const existingBonus = editing && editing.platform === platform ? bonusAmountOf(editing) : 0;
+  // Bônus manual vale para qualquer transportadora e soma ao total.
+  // O checkbox J&T continua: bônus automático das Configurações quando
+  // saiu o mínimo e entregou todos (soma por cima do manual, se houver).
+  // Editando registro que já tinha bônus, o valor está no campo manual,
+  // então o checkbox automático não aparece para não duplicar.
+  const manualBonusValue = manualBonus === '' ? 0 : Number(manualBonus.replace(',', '.'));
+  const editingHadBonus = editing ? bonusAmountOf(editing) > 0 : false;
   const bonusEligible =
-    existingBonus > 0 ||
-    (platform === 'jt' && out !== undefined && out >= settings.bonusMinPackagesOut && delivered === out && out > 0);
-  const bonusAmount = bonusEligible && bonusOn
-    ? (existingBonus > 0 ? existingBonus : settings.bonusAmount)
-    : 0;
+    !editingHadBonus &&
+    platform === 'jt' && out !== undefined && out >= settings.bonusMinPackagesOut && delivered === out && out > 0;
+  const autoBonus = bonusEligible && bonusOn ? settings.bonusAmount : 0;
+  const bonusAmount = round2((Number.isFinite(manualBonusValue) ? manualBonusValue : 0) + autoBonus);
   const packagesValue = round2(delivered * rate);
   const gross = round2(packagesValue + bonusAmount);
 
   const validation = useMemo(() => {
     if (out !== undefined && delivered > out) return 'Entregues não pode ser maior que os pacotes que saíram.';
     if (delivered < 0 || (out !== undefined && out < 0)) return 'Quantidade não pode ser negativa.';
+    if (manualBonus !== '' && (!Number.isFinite(manualBonusValue) || manualBonusValue < 0)) {
+      return 'Bônus manual precisa ser um valor válido, zero ou maior.';
+    }
     return '';
-  }, [out, delivered]);
+  }, [out, delivered, manualBonus, manualBonusValue]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -119,6 +130,11 @@ export default function RecordForm({ settings, editing, onSave, onCancelEdit }: 
             <input type="number" min="0" step="0.01" inputMode="decimal" value={fuelCost}
               onChange={(e) => setFuelCost(e.target.value)} placeholder="Ex.: 35,00" />
           </label>
+          <label>
+            Bônus manual R$ (opcional, qualquer transportadora — soma ao total)
+            <input type="number" min="0" step="0.01" inputMode="decimal" value={manualBonus}
+              onChange={(e) => setManualBonus(e.target.value)} placeholder="Ex.: 50,00" />
+          </label>
         </div>
 
         <p className="hint">Valor por pacote: {brl(rate)}</p>
@@ -126,9 +142,7 @@ export default function RecordForm({ settings, editing, onSave, onCancelEdit }: 
         {bonusEligible && (
           <label className="check">
             <input type="checkbox" checked={bonusOn} onChange={(e) => setBonusOn(e.target.checked)} />
-            {existingBonus > 0
-              ? `Manter bônus de ${brl(existingBonus)}`
-              : `Adicionar bônus de ${brl(settings.bonusAmount)} (saiu ${settings.bonusMinPackagesOut}+ e entregou todos)`}
+            {`Adicionar bônus J&T de ${brl(settings.bonusAmount)} (saiu ${settings.bonusMinPackagesOut}+ e entregou todos)`}
           </label>
         )}
 
