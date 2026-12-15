@@ -184,6 +184,9 @@ export default function App() {
             )}
           </>
         )}
+        <footer className="hint" style={{ textAlign: 'center', padding: '24px 0 8px' }}>
+          DomingosTech &amp; Code
+        </footer>
       </main>
 
       <nav className="tabbar" aria-label="Navegação principal">
