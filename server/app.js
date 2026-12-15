@@ -134,7 +134,7 @@ const fuelParams = (userId, f) => [
   userId, f.id, f.date, f.totalCost, f.pricePerLiter, f.liters, f.odometer, f.kmSinceLast,
 ];
 
-const DEFAULT_SETTINGS = { rates: { imile: 2.2, jt: 2.3 }, bonusAmount: 10, bonusMinPackagesOut: 120 };
+const DEFAULT_SETTINGS = { rates: { imile: 2.2, jt: 2.3 }, bonusAmount: 10, bonusMinPackagesOut: 120, sundayBonusAmount: 50 };
 
 function wrap(fn) {
   return async (req, res) => {
@@ -271,6 +271,7 @@ export function createApp() {
       rates: { imile: num(row.tarifa_imile), jt: num(row.tarifa_jt) },
       bonusAmount: num(row.bonus_valor),
       bonusMinPackagesOut: Number(row.bonus_min_saidos),
+      sundayBonusAmount: num(row.bonus_domingo) ?? 50,
     });
   }));
 
@@ -279,20 +280,24 @@ export function createApp() {
     const rates = s.rates || {};
     if (!isNum(rates.imile) || rates.imile < 0 || !isNum(rates.jt) || rates.jt < 0
       || !isNum(s.bonusAmount) || s.bonusAmount < 0
-      || !isNum(s.bonusMinPackagesOut) || s.bonusMinPackagesOut < 0) {
+      || !isNum(s.bonusMinPackagesOut) || s.bonusMinPackagesOut < 0
+      || (s.sundayBonusAmount !== undefined && (!isNum(s.sundayBonusAmount) || s.sundayBonusAmount < 0))) {
       return bad(res, 'Configurações inválidas.');
     }
     await query(
-      `INSERT INTO configuracoes (user_id, tarifa_imile, tarifa_jt, bonus_valor, bonus_min_saidos)
-       VALUES (?, ?, ?, ?, ?)
+      `INSERT INTO configuracoes (user_id, tarifa_imile, tarifa_jt, bonus_valor, bonus_min_saidos, bonus_domingo)
+       VALUES (?, ?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE tarifa_imile = VALUES(tarifa_imile), tarifa_jt = VALUES(tarifa_jt),
-         bonus_valor = VALUES(bonus_valor), bonus_min_saidos = VALUES(bonus_min_saidos)`,
-      [req.user.id, rates.imile, rates.jt, s.bonusAmount, Math.round(s.bonusMinPackagesOut)],
+         bonus_valor = VALUES(bonus_valor), bonus_min_saidos = VALUES(bonus_min_saidos),
+         bonus_domingo = VALUES(bonus_domingo)`,
+      [req.user.id, rates.imile, rates.jt, s.bonusAmount, Math.round(s.bonusMinPackagesOut),
+        s.sundayBonusAmount ?? 50],
     );
     res.json({
       rates: { imile: rates.imile, jt: rates.jt },
       bonusAmount: s.bonusAmount,
       bonusMinPackagesOut: Math.round(s.bonusMinPackagesOut),
+      sundayBonusAmount: s.sundayBonusAmount ?? 50,
     });
   }));
 

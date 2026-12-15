@@ -31,13 +31,23 @@ export interface Settings {
   rates: Record<Platform, number>; // valor por pacote entregue
   bonusAmount: number; // bônus J&T (R$)
   bonusMinPackagesOut: number; // mínimo de pacotes que saíram p/ bônus
+  sundayBonusAmount: number; // bônus automático de domingo (R$), qualquer transportadora
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   rates: { imile: 2.2, jt: 2.3 },
   bonusAmount: 10,
   bonusMinPackagesOut: 120,
+  sundayBonusAmount: 50,
 };
+
+/** A data (YYYY-MM-DD) cai num domingo? Meio-dia UTC evita fuso virar o dia. */
+export const isSundayISO = (date: string): boolean =>
+  /^\d{4}-\d{2}-\d{2}$/.test(date) && new Date(`${date}T12:00:00Z`).getUTCDay() === 0;
+
+/** Bônus automático de domingo para a data (0 em dia útil). */
+export const sundayBonusFor = (date: string, settings: Settings): number =>
+  isSundayISO(date) ? (settings.sundayBonusAmount ?? DEFAULT_SETTINGS.sundayBonusAmount) : 0;
 
 /** Marca de pagamento quinzenal como pago. Chave: `${platform}:${periodStart}` */
 export type PaymentMarks = Record<string, { paidAt: string }>;

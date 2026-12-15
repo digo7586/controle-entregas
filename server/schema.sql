@@ -63,6 +63,7 @@ CREATE TABLE IF NOT EXISTS configuracoes (
   tarifa_jt        DECIMAL(10, 4) NOT NULL DEFAULT 2.3000,
   bonus_valor      DECIMAL(10, 2) NOT NULL DEFAULT 10.00,
   bonus_min_saidos INT UNSIGNED NOT NULL DEFAULT 120,
+  bonus_domingo    DECIMAL(10, 2) NOT NULL DEFAULT 50.00,
   atualizado_em    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (user_id),
   CONSTRAINT fk_configuracoes_usuario FOREIGN KEY (user_id)

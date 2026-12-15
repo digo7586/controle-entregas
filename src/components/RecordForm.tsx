@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { bonusAmountOf, PLATFORM_LABEL, type DeliveryRecord, type Platform, type Settings } from '../types';
+import { bonusAmountOf, isSundayISO, PLATFORM_LABEL, sundayBonusFor, type DeliveryRecord, type Platform, type Settings } from '../types';
 import { brl, fmtNum, newId, round2, todayISO } from '../lib/format';
 import { DetailBox, DetailGrid } from './ui';
 
@@ -43,7 +43,13 @@ export default function RecordForm({ settings, editing, onSave, onCancelEdit }: 
     !editingHadBonus &&
     platform === 'jt' && out !== undefined && out >= settings.bonusMinPackagesOut && delivered === out && out > 0;
   const autoBonus = bonusEligible && bonusOn ? settings.bonusAmount : 0;
-  const bonusAmount = round2((Number.isFinite(manualBonusValue) ? manualBonusValue : 0) + autoBonus);
+  // Domingo: +bônus automático (padrão R$ 50) em qualquer transportadora,
+  // inclusive editando domingo que estava sem bônus. Se o registro de
+  // domingo já tinha bônus, ele está no campo manual — não soma de novo.
+  const sundayAuto = editingHadBonus && editing && isSundayISO(editing.date)
+    ? 0
+    : sundayBonusFor(date, settings);
+  const bonusAmount = round2((Number.isFinite(manualBonusValue) ? manualBonusValue : 0) + autoBonus + sundayAuto);
   const packagesValue = round2(delivered * rate);
   const gross = round2(packagesValue + bonusAmount);
 
@@ -131,13 +137,16 @@ export default function RecordForm({ settings, editing, onSave, onCancelEdit }: 
               onChange={(e) => setFuelCost(e.target.value)} placeholder="Ex.: 35,00" />
           </label>
           <label>
-            Bônus manual R$ (opcional, qualquer transportadora — soma ao total)
+            Bônus manual R$ (opcional, extra além dos automáticos — soma ao total)
             <input type="number" min="0" step="0.01" inputMode="decimal" value={manualBonus}
               onChange={(e) => setManualBonus(e.target.value)} placeholder="Ex.: 50,00" />
           </label>
         </div>
 
         <p className="hint">Valor por pacote: {brl(rate)}</p>
+        {sundayAuto > 0 && (
+          <p className="hint">Domingo: bônus automático de {brl(sundayAuto)} já somado ao total.</p>
+        )}
 
         {bonusEligible && (
           <label className="check">

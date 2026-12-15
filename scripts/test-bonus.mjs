@@ -1,7 +1,7 @@
 // Teste do bônus: no backup antigo `bonus` é o VALOR em R$ (20/50/70),
 // não 0/1, e jtBonusAmount quase nunca existe. Rodar: npm run test:bonus
 import { parseImportJSON, parseImportCSV, normalizeRecord } from '../src/lib/transfer.ts';
-import { bonusAmountOf, sumBonus } from '../src/types.ts';
+import { bonusAmountOf, sumBonus, isSundayISO, sundayBonusFor, DEFAULT_SETTINGS } from '../src/types.ts';
 
 let failures = 0;
 const check = (name, cond) => {
@@ -41,6 +41,13 @@ const csv = [
   'a,2026-12-06,imile,115,115,2.2,253,50,303,0,,',
 ].join('\n');
 check('CSV antigo lê bônus de R$ 50', sumBonus(parseImportCSV(csv)) === 50);
+
+// Bônus automático de domingo: 13/12/2026 é domingo, 14/12 é segunda.
+check('13/12/2026 é domingo', isSundayISO('2026-12-13') === true);
+check('14/12/2026 não é domingo', isSundayISO('2026-12-14') === false);
+check('domingo soma R$ 50 automático', sundayBonusFor('2026-12-13', DEFAULT_SETTINGS) === 50);
+check('dia útil sem bônus de domingo', sundayBonusFor('2026-12-14', DEFAULT_SETTINGS) === 0);
+check('valor de domingo configurável', sundayBonusFor('2026-12-13', { ...DEFAULT_SETTINGS, sundayBonusAmount: 80 }) === 80);
 
 if (failures) { console.error(`${failures} falha(s)`); process.exit(1); }
 console.log('test:bonus OK');

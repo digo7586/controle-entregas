@@ -85,6 +85,15 @@ export async function ensureSchema() {
         .map((s) => s.replace(/^--.*$/gm, '').trim())
         .filter(Boolean);
       for (const stmt of statements) await rawQuery(stmt);
+      // Migração: coluna do bônus de domingo em bancos já existentes.
+      const [cols] = await rawQuery(
+        `SELECT COLUMN_NAME FROM information_schema.COLUMNS
+          WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'configuracoes'
+            AND COLUMN_NAME = 'bonus_domingo'`);
+      if (!cols.length) {
+        await rawQuery(
+          'ALTER TABLE configuracoes ADD COLUMN bonus_domingo DECIMAL(10, 2) NOT NULL DEFAULT 50.00');
+      }
       schemaReady = true;
       console.log('[db] schema OK');
       return true;

@@ -12,6 +12,7 @@ export default function SettingsScreen({ settings, onSave }: Props) {
   const [jt, setJt] = useState(String(settings.rates.jt).replace('.', ','));
   const [bonusAmount, setBonusAmount] = useState(String(settings.bonusAmount).replace('.', ','));
   const [bonusMin, setBonusMin] = useState(String(settings.bonusMinPackagesOut));
+  const [sundayBonus, setSundayBonus] = useState(String(settings.sundayBonusAmount ?? 50).replace('.', ','));
   const [saved, setSaved] = useState(false);
 
   const parse = (v: string) => Number(v.replace(',', '.'));
@@ -19,8 +20,8 @@ export default function SettingsScreen({ settings, onSave }: Props) {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const rates: Record<Platform, number> = { imile: parse(imile), jt: parse(jt) };
-    if ([rates.imile, rates.jt, parse(bonusAmount), parse(bonusMin)].some((n) => !Number.isFinite(n) || n < 0)) return;
-    await onSave({ rates, bonusAmount: parse(bonusAmount), bonusMinPackagesOut: parse(bonusMin) });
+    if ([rates.imile, rates.jt, parse(bonusAmount), parse(bonusMin), parse(sundayBonus)].some((n) => !Number.isFinite(n) || n < 0)) return;
+    await onSave({ rates, bonusAmount: parse(bonusAmount), bonusMinPackagesOut: parse(bonusMin), sundayBonusAmount: parse(sundayBonus) });
     setSaved(true);
   }
 
@@ -44,6 +45,10 @@ export default function SettingsScreen({ settings, onSave }: Props) {
           <label>
             Bônus J&T (R$)
             <input inputMode="decimal" value={bonusAmount} onChange={(e) => { setBonusAmount(e.target.value); setSaved(false); }} />
+          </label>
+          <label>
+            Bônus de domingo (R$, automático, qualquer transportadora)
+            <input inputMode="decimal" value={sundayBonus} onChange={(e) => { setSundayBonus(e.target.value); setSaved(false); }} />
           </label>
           <label>
             Bônus a partir de quantos pacotes saindo
