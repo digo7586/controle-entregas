@@ -108,13 +108,13 @@ const RECORD_UPSERT = `
   INSERT INTO registros
     (user_id, id, data, plataforma, pacotes, pacotes_saidos, preco_pacote,
      valor_pacotes, bonus, bonus_valor, bruto, km, combustivel)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  ON DUPLICATE KEY UPDATE
-    data = VALUES(data), plataforma = VALUES(plataforma), pacotes = VALUES(pacotes),
-    pacotes_saidos = VALUES(pacotes_saidos), preco_pacote = VALUES(preco_pacote),
-    valor_pacotes = VALUES(valor_pacotes), bonus = VALUES(bonus),
-    bonus_valor = VALUES(bonus_valor), bruto = VALUES(bruto),
-    km = VALUES(km), combustivel = VALUES(combustivel)`;
+  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+  ON CONFLICT (user_id, id) DO UPDATE SET
+    data = EXCLUDED.data, plataforma = EXCLUDED.plataforma, pacotes = EXCLUDED.pacotes,
+    pacotes_saidos = EXCLUDED.pacotes_saidos, preco_pacote = EXCLUDED.preco_pacote,
+    valor_pacotes = EXCLUDED.valor_pacotes, bonus = EXCLUDED.bonus,
+    bonus_valor = EXCLUDED.bonus_valor, bruto = EXCLUDED.bruto,
+    km = EXCLUDED.km, combustivel = EXCLUDED.combustivel`;
 
 const recordParams = (userId, r) => [
   userId, r.id, r.date, r.platform, r.packages, r.packagesOut, r.pricePerPackage,
@@ -124,11 +124,11 @@ const recordParams = (userId, r) => [
 const FUEL_UPSERT = `
   INSERT INTO abastecimentos
     (user_id, id, data, valor_total, preco_litro, litros, odometro, km_desde_ultimo)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-  ON DUPLICATE KEY UPDATE
-    data = VALUES(data), valor_total = VALUES(valor_total),
-    preco_litro = VALUES(preco_litro), litros = VALUES(litros),
-    odometro = VALUES(odometro), km_desde_ultimo = VALUES(km_desde_ultimo)`;
+  VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+  ON CONFLICT (user_id, id) DO UPDATE SET
+    data = EXCLUDED.data, valor_total = EXCLUDED.valor_total,
+    preco_litro = EXCLUDED.preco_litro, litros = EXCLUDED.litros,
+    odometro = EXCLUDED.odometro, km_desde_ultimo = EXCLUDED.km_desde_ultimo`;
 
 const fuelParams = (userId, f) => [
   userId, f.id, f.date, f.totalCost, f.pricePerLiter, f.liters, f.odometer, f.kmSinceLast,
@@ -175,11 +175,11 @@ export function createApp() {
   app.post('/api/auth/google', wrap(async (req, res) => {
     const g = await verifyGoogleCredential(req.body?.credential);
     await query(
-      `INSERT INTO usuarios (google_sub, email, nome, foto_url) VALUES (?, ?, ?, ?)
-       ON DUPLICATE KEY UPDATE google_sub = VALUES(google_sub), nome = VALUES(nome), foto_url = VALUES(foto_url)`,
+      `INSERT INTO usuarios (google_sub, email, nome, foto_url) VALUES ($1, $2, $3, $4)
+       ON CONFLICT (email) DO UPDATE SET google_sub = EXCLUDED.google_sub, nome = EXCLUDED.nome, foto_url = EXCLUDED.foto_url`,
       [g.sub, g.email, g.nome, g.foto],
     );
-    const [user] = await query('SELECT id, email, nome FROM usuarios WHERE email = ?', [g.email]);
+    const [user] = await query('SELECT id, email, nome FROM usuarios WHERE email = $1', [g.email]);
     setSessionCookie(req, res, user);
     res.json({ user: { id: user.id, email: user.email, nome: user.nome } });
   }));
@@ -196,7 +196,7 @@ export function createApp() {
   // ---- registros ----
   app.get('/api/records', requireAuth, wrap(async (req, res) => {
     const rows = await query(
-      'SELECT * FROM registros WHERE user_id = ? ORDER BY data, id', [req.user.id]);
+      'SELECT * FROM registros WHERE user_id = $1 ORDER BY data, id', [req.user.id]);
     res.json(rows.map(rowToRecord));
   }));
 
@@ -215,7 +215,7 @@ export function createApp() {
   }));
 
   app.delete('/api/records/:id', requireAuth, wrap(async (req, res) => {
-    await query('DELETE FROM registros WHERE user_id = ? AND id = ?', [req.user.id, req.params.id]);
+    await query('DELETE FROM registros WHERE user_id = $1 AND id = $2', [req.user.id, req.params.id]);
     res.status(204).end();
   }));
 
@@ -231,7 +231,7 @@ export function createApp() {
   // ---- abastecimentos ----
   app.get('/api/fuel-fills', requireAuth, wrap(async (req, res) => {
     const rows = await query(
-      'SELECT * FROM abastecimentos WHERE user_id = ? ORDER BY data, id', [req.user.id]);
+      'SELECT * FROM abastecimentos WHERE user_id = $1 ORDER BY data, id', [req.user.id]);
     res.json(rows.map(rowToFuelFill));
   }));
 
@@ -250,7 +250,7 @@ export function createApp() {
   }));
 
   app.delete('/api/fuel-fills/:id', requireAuth, wrap(async (req, res) => {
-    await query('DELETE FROM abastecimentos WHERE user_id = ? AND id = ?', [req.user.id, req.params.id]);
+    await query('DELETE FROM abastecimentos WHERE user_id = $1 AND id = $2', [req.user.id, req.params.id]);
     res.status(204).end();
   }));
 
@@ -265,7 +265,7 @@ export function createApp() {
 
   // ---- configurações ----
   app.get('/api/settings', requireAuth, wrap(async (req, res) => {
-    const [row] = await query('SELECT * FROM configuracoes WHERE user_id = ?', [req.user.id]);
+    const [row] = await query('SELECT * FROM configuracoes WHERE user_id = $1', [req.user.id]);
     if (!row) return res.json(DEFAULT_SETTINGS);
     res.json({
       rates: { imile: num(row.tarifa_imile), jt: num(row.tarifa_jt) },
@@ -286,10 +286,10 @@ export function createApp() {
     }
     await query(
       `INSERT INTO configuracoes (user_id, tarifa_imile, tarifa_jt, bonus_valor, bonus_min_saidos, bonus_domingo)
-       VALUES (?, ?, ?, ?, ?, ?)
-       ON DUPLICATE KEY UPDATE tarifa_imile = VALUES(tarifa_imile), tarifa_jt = VALUES(tarifa_jt),
-         bonus_valor = VALUES(bonus_valor), bonus_min_saidos = VALUES(bonus_min_saidos),
-         bonus_domingo = VALUES(bonus_domingo)`,
+       VALUES ($1, $2, $3, $4, $5, $6)
+       ON CONFLICT (user_id) DO UPDATE SET tarifa_imile = EXCLUDED.tarifa_imile, tarifa_jt = EXCLUDED.tarifa_jt,
+         bonus_valor = EXCLUDED.bonus_valor, bonus_min_saidos = EXCLUDED.bonus_min_saidos,
+         bonus_domingo = EXCLUDED.bonus_domingo`,
       [req.user.id, rates.imile, rates.jt, s.bonusAmount, Math.round(s.bonusMinPackagesOut),
         s.sundayBonusAmount ?? 50],
     );
@@ -304,10 +304,10 @@ export function createApp() {
   // ---- marcas de pagamento ----
   const listMarks = async (userId) => {
     const rows = await query(
-      'SELECT chave, pago_em FROM pagamentos_marcados WHERE user_id = ?', [userId]);
+      'SELECT chave, pago_em FROM pagamentos_marcados WHERE user_id = $1', [userId]);
     const marks = {};
     for (const row of rows) {
-      // pago_em volta 'YYYY-MM-DD HH:mm:ss' (dateStrings); normaliza p/ ISO.
+      // pago_em volta 'YYYY-MM-DD HH:mm:ss' em UTC (parser no db.js); normaliza p/ ISO.
       marks[row.chave] = { paidAt: new Date(String(row.pago_em).replace(' ', 'T') + 'Z').toISOString() };
     }
     return marks;
@@ -322,12 +322,12 @@ export function createApp() {
     if (!key || typeof key !== 'string' || key.length > 64) return bad(res, 'Chave de pagamento inválida.');
     if (paid) {
       await query(
-        `INSERT INTO pagamentos_marcados (user_id, chave, pago_em) VALUES (?, ?, UTC_TIMESTAMP())
-         ON DUPLICATE KEY UPDATE pago_em = UTC_TIMESTAMP()`,
+        `INSERT INTO pagamentos_marcados (user_id, chave, pago_em) VALUES ($1, $2, now())
+         ON CONFLICT (user_id, chave) DO UPDATE SET pago_em = now()`,
         [req.user.id, key],
       );
     } else {
-      await query('DELETE FROM pagamentos_marcados WHERE user_id = ? AND chave = ?', [req.user.id, key]);
+      await query('DELETE FROM pagamentos_marcados WHERE user_id = $1 AND chave = $2', [req.user.id, key]);
     }
     res.json(await listMarks(req.user.id));
   }));
@@ -354,4 +354,4 @@ export function createApp() {
   return app;
 }
 
-export { dbConfigured, parseRecord, rowToRecord };
+export { dbConfigured, parseRecord, rowToRecord, RECORD_UPSERT, recordParams, FUEL_UPSERT, fuelParams };
