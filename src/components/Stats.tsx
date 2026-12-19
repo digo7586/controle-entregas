@@ -11,13 +11,15 @@ import { useAuth } from '../auth/AuthGate';
 
 interface Props {
   records: DeliveryRecord[];
-  fuelFills: FuelFill[];
+  /** Listas completas (sem corte de exibição) só para exportar backup. */
+  backupRecords: DeliveryRecord[];
+  backupFuelFills: FuelFill[];
   settings: Settings;
   onImport: (backup: ImportedBackup) => Promise<{ imported: number; importedFills: number; total: number }>;
   onSaveSettings: (settings: Settings) => Promise<void>;
 }
 
-export default function Stats({ records, fuelFills, settings, onImport, onSaveSettings }: Props) {
+export default function Stats({ records, backupRecords, backupFuelFills, settings, onImport, onSaveSettings }: Props) {
   const { user, signOut } = useAuth();
   const fileRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState('');
@@ -121,12 +123,12 @@ export default function Stats({ records, fuelFills, settings, onImport, onSaveSe
         <h3>Dados</h3>
         <p className="hint">Backup JSON inclui registros e abastecimentos; o backup antigo do app atual também é aceito. CSV leva só os registros. Importar substitui itens com o mesmo id.</p>
         <div className="actions">
-          <button className="btn" disabled={records.length === 0 && fuelFills.length === 0}
-            onClick={() => download(`entregas-backup-${todayISO()}.json`, backupToJSON(records, fuelFills), 'application/json')}>
+          <button className="btn" disabled={backupRecords.length === 0 && backupFuelFills.length === 0}
+            onClick={() => download(`entregas-backup-${todayISO()}.json`, backupToJSON(backupRecords, backupFuelFills), 'application/json')}>
             Exportar JSON
           </button>
-          <button className="btn" disabled={records.length === 0}
-            onClick={() => download(`entregas-backup-${todayISO()}.csv`, recordsToCSV(records), 'text/csv')}>
+          <button className="btn" disabled={backupRecords.length === 0}
+            onClick={() => download(`entregas-backup-${todayISO()}.csv`, recordsToCSV(backupRecords), 'text/csv')}>
             Exportar CSV
           </button>
           <button className="btn primary" disabled={importing} onClick={() => fileRef.current?.click()}>{importing ? 'Importando…' : 'Importar backup'}</button>

@@ -8,6 +8,7 @@ import History from './components/History';
 import Payments from './components/Payments';
 import Stats from './components/Stats';
 import Fuel from './components/Fuel';
+import { visivelNaExibicao } from './lib/visibilidade';
 
 type Tab = 'inicio' | 'registrar' | 'historico' | 'receber' | 'combustivel' | 'estatisticas';
 
@@ -58,6 +59,11 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [slow, setSlow] = useState(false);
+
+  // Exibição: só a partir da data de corte (ver lib/visibilidade.ts).
+  // `records`/`fuelFills` completos seguem existindo p/ backup/exportação.
+  const visibleRecords = records.filter((r) => visivelNaExibicao(r.date));
+  const visibleFuelFills = fuelFills.filter((f) => visivelNaExibicao(f.date));
 
   useEffect(() => {
     onApiSlow(setSlow);
@@ -120,9 +126,9 @@ export default function App() {
           <>
             {tab === 'inicio' && (
               <Dashboard
-                records={records}
+                records={visibleRecords}
                 marks={marks}
-                fuelFills={fuelFills}
+                fuelFills={visibleFuelFills}
                 goRegister={() => setTab('registrar')}
                 onEdit={(r) => { setEditing(r); setTab('registrar'); }}
                 onDelete={async (id) => { await repo.deleteRecord(id); await reload(); }}
@@ -139,24 +145,24 @@ export default function App() {
             )}
             {tab === 'historico' && (
               <History
-                records={records}
-                fuelFills={fuelFills}
+                records={visibleRecords}
+                fuelFills={visibleFuelFills}
                 onEdit={(r) => { setEditing(r); setTab('registrar'); }}
                 onDelete={async (id) => { await repo.deleteRecord(id); await reload(); }}
               />
             )}
             {tab === 'receber' && (
               <Payments
-                records={records}
-                fuelFills={fuelFills}
+                records={visibleRecords}
+                fuelFills={visibleFuelFills}
                 marks={marks}
                 onTogglePaid={async (key, paid) => setMarks(await repo.setPaymentPaid(key, paid))}
               />
             )}
             {tab === 'combustivel' && (
               <Fuel
-                fills={fuelFills}
-                records={records}
+                fills={visibleFuelFills}
+                records={visibleRecords}
                 onSave={async (fill, isEdit) => {
                   if (isEdit) await repo.updateFuelFill(fill);
                   else await repo.createFuelFill(fill);
@@ -167,8 +173,9 @@ export default function App() {
             )}
             {tab === 'estatisticas' && (
               <Stats
-                records={records}
-                fuelFills={fuelFills}
+                records={visibleRecords}
+                backupRecords={records}
+                backupFuelFills={fuelFills}
                 settings={settings}
                 onImport={async (backup) => {
                   const { imported } = await repo.importRecords(backup.records);
